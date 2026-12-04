@@ -5,7 +5,7 @@ const ok = async () => new Response('{"a":1}', { status: 200 });
 
 describe('budgetFetch', () => {
 	it('allows exactly max calls then throws', async () => {
-		const b = budgetFetch(ok as typeof fetch, 40);
+		const b = budgetFetch(ok, 40);
 		for (let i = 0; i < 40; i++) {
 			await b.fetch('https://x');
 		}

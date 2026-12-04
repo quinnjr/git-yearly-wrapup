@@ -1,5 +1,5 @@
 /** Test helper: a fetch that routes by URL and records calls. */
-export function routeFetch(handler: (url: URL) => unknown | Response): { fetch: typeof fetch; calls: string[] } {
+export function routeFetch(handler: (url: URL) => unknown): { fetch: typeof fetch; calls: string[] } {
 	const calls: string[] = [];
 	const f = (async (input: string | URL) => {
 		const url = new URL(String(input));

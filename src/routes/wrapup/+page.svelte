@@ -2,8 +2,10 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import WrapupCard, { CARD_SIZE, type CardFormat, type CardUser } from '#lib/components/WrapupCard.svelte';
+	import WrapupCard from '#lib/components/WrapupCard.svelte';
+	import { CARD_SIZE, type CardFormat, type CardUser } from '#lib/card.ts';
 	import ScaledCard from '#lib/components/ScaledCard.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { faDownload, faShareNodes, faRotate, faXmark, faPlus, faTriangleExclamation, faCircleNotch, faHourglassHalf, faCheck } from '@fortawesome/free-solid-svg-icons';
@@ -29,8 +31,7 @@
 	let now = $state(Date.now());
 
 	const connected = $derived(me ? PROVIDERS.filter((p) => me![p]) : []);
-	const states = $derived(connected.map((p) => [p, collect[p]] as const));
-	const finished = $derived(connected.length > 0 && connected.every((p) => collect[p] && !['loading', 'waiting', 'idle'].includes(collect[p]!.status)));
+	const finished = $derived(connected.length > 0 && connected.every((p) => collect[p] && !['loading', 'waiting', 'idle'].includes(collect[p].status)));
 	const done = $derived(connected.filter((p) => collect[p]?.status === 'done'));
 	const nothingLoaded = $derived(finished && done.length === 0);
 	const stats = $derived(
@@ -56,7 +57,8 @@
 
 	async function loadMe() {
 		const res = await fetch('/api/me');
-		me = ((await res.json()) as { providers: Record<Provider, PublicUser | null> }).providers;
+		const body: { providers: Record<Provider, PublicUser | null> } = await res.json();
+		me = body.providers;
 	}
 
 	async function run(force = false) {
@@ -89,7 +91,7 @@
 		await fetch(`/auth/${p}/logout`, { method: 'POST' });
 		await loadMe();
 		if (!connected.length) {
-			await goto('/');
+			await goto(resolve('/'));
 			return;
 		}
 		const next = { ...collect };
@@ -139,12 +141,12 @@
 	onMount(() => {
 		shareable = canShareFiles();
 		const tick = setInterval(() => (now = Date.now()), 1000);
-		loadMe().then(() => {
+		void loadMe().then(async () => {
 			if (!connected.length) {
-				goto('/');
+				await goto(resolve('/'));
 				return;
 			}
-			run();
+			await run();
 		});
 		return () => clearInterval(tick);
 	});
@@ -213,7 +215,7 @@
 					<li class="flex items-center gap-4 py-4">
 						<Icon icon={PROVIDER_ICON[p]} class="text-2xl {me?.[p] ? 'text-paper' : 'text-mute'}" />
 						<div class="min-w-0 flex-1">
-							<div class="font-medium tracking-tight">{PROVIDER_NAME[p]}{#if me?.[p]}<span class="font-normal text-mute">&nbsp;·&nbsp;{me[p]!.login}</span>{/if}</div>
+							<div class="font-medium tracking-tight">{PROVIDER_NAME[p]}{#if me?.[p]}<span class="font-normal text-mute">&nbsp;·&nbsp;{me[p].login}</span>{/if}</div>
 							{#if me?.[p]}
 								<div class="flex items-start gap-1.5 font-mono text-xs leading-relaxed {s?.status === 'reconnect' || s?.status === 'error' ? 'text-coral' : 'text-mute'}" aria-live="polite">
 									{#if !s || s.status === 'loading'}<Icon icon={faCircleNotch} class="mt-[0.3em] animate-spin" />
@@ -229,7 +231,7 @@
 								<Icon icon={faXmark} />
 							</button>
 						{:else}
-							<a href="/auth/{p}/login" data-sveltekit-reload class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm transition-colors hover:border-lime hover:text-lime">
+							<a href={resolve('/auth/[provider]/login', { provider: p })} data-sveltekit-reload class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm transition-colors hover:border-lime hover:text-lime">
 								<Icon icon={faPlus} class="text-xs" />{me?.[p] ? 'Reconnect' : 'Connect'}
 							</a>
 						{/if}

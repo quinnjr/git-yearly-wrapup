@@ -91,7 +91,7 @@ export async function collectAll(providers: Provider[], opts: CollectOptions): P
 					return;
 				}
 				transient = 0;
-				const body = (await res.json()) as CollectResponse;
+				const body: CollectResponse = await res.json();
 				s.days.push(...body.days);
 				s.repos.push(...body.repos);
 				s.privateContributions += body.privateContributions ?? 0;

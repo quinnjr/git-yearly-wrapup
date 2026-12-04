@@ -70,7 +70,7 @@ describe('normalizeGithub partial data (review #12)', () => {
 				}
 			}
 		};
-		const r = normalizeGithub(json as never);
+		const r = normalizeGithub(json);
 		expect(r.days).toEqual([{ date: '2026-01-03', repo: 'github:5', count: 1 }]);
 	});
 });

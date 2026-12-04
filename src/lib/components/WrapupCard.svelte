@@ -1,18 +1,6 @@
-<script lang="ts" module>
-	export type CardFormat = 'portrait' | 'landscape';
-	export const CARD_SIZE: Record<CardFormat, { width: number; height: number }> = {
-		portrait: { width: 1080, height: 1350 },
-		landscape: { width: 1200, height: 675 }
-	};
-	export interface CardUser {
-		name: string;
-		avatarSrc: string | null;
-		handles: { provider: import('../types').Provider; login: string }[];
-	}
-</script>
-
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import { CARD_SIZE, type CardFormat, type CardUser } from '../card';
 	import Heatmap from './Heatmap.svelte';
 	import { faLock, faFire, faCalendarDay, faBolt, faChartColumn } from '@fortawesome/free-solid-svg-icons';
 	import type { Stats } from '../stats';

@@ -1,6 +1,6 @@
 import type { DayCount, RepoRef } from './types';
 import { dateFromDayOfYear, daysInYear } from './time';
-import type { CardUser } from './components/WrapupCard.svelte';
+import type { CardUser } from './card';
 
 /** Deterministic sample data for the landing page preview. */
 export function demoData(year: number, todayIndex: number): { days: DayCount[]; repos: RepoRef[]; user: CardUser } {

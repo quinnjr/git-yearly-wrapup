@@ -15,27 +15,28 @@ export class ProviderError extends Error {
 
 export interface Budget {
 	fetch: typeof fetch;
-	remaining(): number;
+	remaining: () => number;
 }
 
 /** Wraps fetch so a single Worker request never exceeds `max` subrequests. */
 export function budgetFetch(f: typeof fetch, max = 40): Budget {
 	let used = 0;
 	return {
-		fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
+		fetch: (input: RequestInfo | URL, init?: RequestInit) => {
 			if (used >= max) {
 				return Promise.reject(new BudgetExceeded());
 			}
 			used++;
 			return f(input, init);
-		}) as typeof fetch,
+		},
 		remaining: () => max - used
 	};
 }
 
 export async function providerJson<T>(res: Response): Promise<T> {
 	if (res.ok) {
-		return (await res.json()) as T;
+		const data: T = await res.json();
+		return data;
 	}
 	if (res.status === 401) {
 		throw new ProviderError(401);

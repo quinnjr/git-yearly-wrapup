@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import WrapupCard, { CARD_SIZE } from '#lib/components/WrapupCard.svelte';
+	import WrapupCard from '#lib/components/WrapupCard.svelte';
+	import { CARD_SIZE } from '#lib/card.ts';
 	import ScaledCard from '#lib/components/ScaledCard.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { faArrowRight, faLock, faEyeSlash, faClock } from '@fortawesome/free-solid-svg-icons';
@@ -48,7 +50,7 @@
 				{#each PROVIDERS as p (p)}
 					<li>
 						<a
-							href="/auth/{p}/login"
+							href={resolve('/auth/[provider]/login', { provider: p })}
 							data-sveltekit-reload
 							class="group flex items-center gap-5 py-5 transition-colors duration-200 hover:text-lime"
 						>
