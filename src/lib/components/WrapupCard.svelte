@@ -138,7 +138,7 @@
 		</div>
 		{#if portrait}
 			<div class="text-right font-mono uppercase" style="font-size:18px;line-height:1.3;letter-spacing:0.12em">
-				<div class="text-mute">git wrapped</div>
+				<div class="text-mute">git yearly wrap-up</div>
 				<div class="font-bold text-lime" style="font-size:30px;letter-spacing:0.04em">{stats.year}</div>
 			</div>
 		{/if}
@@ -148,7 +148,7 @@
 {#snippet hero()}
 	<div>
 		<div class="font-mono uppercase text-mute" style="font-size:{portrait ? 18 : 13}px;letter-spacing:0.14em">
-			{#if !portrait}<span class="text-lime">git wrapped {stats.year}</span>&nbsp;·&nbsp;{/if}commits · jan 1 → {shortDate(today).toLowerCase()}
+			commits · jan 1 → {shortDate(today).toLowerCase()}
 		</div>
 		<div class="font-bold text-lime tabular-nums" style="font-size:{bigSize}px;line-height:0.86;letter-spacing:-0.065em;margin:{portrait ? 14 : 10}px 0 0 -{bigSize * 0.04}px">
 			{stats.total.toLocaleString('en-US')}
@@ -233,6 +233,9 @@
 				<span class="inline-flex items-center gap-1.5"><Icon icon={faLock} />+{stats.privateContributions.toLocaleString('en-US')} private GitHub contributions</span>
 			{/if}
 		</div>
-		<span class="text-paper/80">{siteUrl}</span>
+		<span class="text-right" style="line-height:1.5">
+			{#if !portrait}<span class="block text-lime uppercase" style="letter-spacing:0.12em">git yearly wrap-up {stats.year}</span>{/if}
+			<span class="text-paper/80">{siteUrl}</span>
+		</span>
 	</div>
 {/snippet}

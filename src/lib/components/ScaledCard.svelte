@@ -12,7 +12,7 @@
 <svelte:window bind:innerHeight={vh} />
 
 <div bind:clientWidth={box} class="w-full">
-	<div class="relative overflow-hidden rounded-[18px] shadow-[0_30px_80px_-20px_oklch(0.05_0.02_250/0.9)]" style="height:{height * scale}px;width:{width * scale}px">
+	<div class="relative mx-auto overflow-hidden rounded-[18px] shadow-[0_30px_80px_-20px_oklch(0.05_0.02_250/0.9)]" style="height:{height * scale}px;width:{width * scale}px">
 		<div class="absolute top-0 left-0 origin-top-left" style="transform:scale({scale});width:{width}px;height:{height}px">
 			{@render children()}
 		</div>

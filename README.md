@@ -1,4 +1,4 @@
-# Git Wrapped
+# Git Yearly Wrap-up
 
 Your year in commits across **GitHub**, **GitLab** and **Bitbucket**, from January 1 to today, as a shareable 1080×1350 or 1200×675 JPEG.
 

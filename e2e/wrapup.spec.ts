@@ -78,7 +78,7 @@ test('collects, renders the card and downloads a 1080×1350 JPEG', async ({ page
 	}
 
 	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download .jpg' }).click()]);
-	expect(download.suggestedFilename()).toBe(`git-wrapped-${year}-portrait.jpg`);
+	expect(download.suggestedFilename()).toBe(`git-yearly-wrap-up-${year}-portrait.jpg`);
 	const path = process.env.WR_SAVE_DIR ? `${process.env.WR_SAVE_DIR}/portrait.jpg` : await download.path();
 	if (process.env.WR_SAVE_DIR) {
 		await download.saveAs(path);

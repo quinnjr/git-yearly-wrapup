@@ -24,10 +24,16 @@
 }
 
 html {
+	/* Dark native controls, scrollbars and form chrome to match the ink ground. */
+	color-scheme: dark;
 	background: var(--color-ink);
 	color: var(--color-paper);
 	font-family: var(--font-sans);
 	-webkit-font-smoothing: antialiased;
+	accent-color: var(--color-lime);
+	caret-color: var(--color-lime);
+	scrollbar-color: var(--color-line) var(--color-ink);
+	text-underline-offset: 0.2em;
 }
 
 ::selection {

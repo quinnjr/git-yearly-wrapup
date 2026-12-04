@@ -39,7 +39,7 @@ Hover nudges only (arrow translate, CTA lift) with `cubic-bezier(0.22,1,0.36,1)`
 - Card: fixed pixel sizes 1080×1350 (padding 72) and 1200×675 (padding 48), scaled for display by `ScaledCard`.
 
 ## Component inventory
-`WrapupCard` (both formats), `Heatmap`, `ScaledCard`, `Icon`.
+`WrapupCard` (both formats), `Heatmap`, `ScaledCard`, `Icon`, `Wordmark` (the "git yearly wrap-up · year" home link on every page).
 
 ## Project-specific bans
 - No CSS background-image patterns on the card (modern-screenshot renders them badly).
