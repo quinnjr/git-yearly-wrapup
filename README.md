@@ -59,6 +59,23 @@ pnpm run deploy
 
 A provider with no client ID configured returns a 503 on sign-in. The other providers keep working.
 
+### Automatic deploys from version tags
+
+`.github/workflows/deploy.yml` deploys whenever a version tag (`v1.2.3`) is pushed. It runs the type check and unit tests first, and refuses to deploy when the tag is not on `main` or does not match `package.json`'s version.
+
+One-time setup:
+
+1. Set the Worker secrets once with `wrangler secret put` (above). Deploys keep them.
+2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template.
+3. In GitHub, go to *Settings → Environments*, create a `production` environment, and add two secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+To release, merge `release/<version>` into `main` with `package.json` set to that version, then:
+
+```sh
+git tag v0.1.0 origin/main
+git push origin v0.1.0
+```
+
 ## Scripts
 
 | | |
