@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/space-mono/400.css';
+@import '@fontsource/space-mono/700.css';
+
+@theme {
+	--font-sans: 'Space Grotesk Variable', ui-sans-serif, sans-serif;
+	--font-mono: 'Space Mono', ui-monospace, monospace;
+
+	/* "Terminal poster": near-black ink, warm paper, acid lime + coral. */
+	--color-ink: oklch(0.15 0.012 250);
+	--color-ink-2: oklch(0.19 0.014 250);
+	--color-line: oklch(0.3 0.015 250);
+	--color-mute: oklch(0.72 0.012 250);
+	--color-paper: oklch(0.96 0.012 95);
+	--color-lime: oklch(0.91 0.2 125);
+	--color-coral: oklch(0.7 0.19 35);
+
+	--color-heat-0: oklch(0.23 0.014 250);
+	--color-heat-1: oklch(0.42 0.09 128);
+	--color-heat-2: oklch(0.6 0.14 127);
+	--color-heat-3: oklch(0.76 0.18 126);
+	--color-heat-4: oklch(0.91 0.2 125);
+}
+
+html {
+	/* Dark native controls, scrollbars and form chrome to match the ink ground. */
+	color-scheme: dark;
+	background: var(--color-ink);
+	color: var(--color-paper);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+	accent-color: var(--color-lime);
+	caret-color: var(--color-lime);
+	scrollbar-color: var(--color-line) var(--color-ink);
+	text-underline-offset: 0.2em;
+}
+
+::selection {
+	background: var(--color-lime);
+	color: var(--color-ink);
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-lime);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

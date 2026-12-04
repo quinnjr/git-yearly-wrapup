@@ -7,3 +7,36 @@ build/
 .env.*
 !.env.example
 .worktrees/
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+.superpowers/
+.dev.vars
+worker-configuration.d.ts
+/test-results
+/playwright-report
+
+# Impeccable (per-developer)
+.claude/settings.local.json
+.impeccable/config.local.json

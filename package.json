@@ -1,21 +1,56 @@
 {
-  "name": "git-yearly-wrapup",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.26.0",
-      "onFail": "download"
-    }
-  },
-  "packageManager": "pnpm@12.26.0",
-  "type": "module"
+	"name": "git-yearly-wrapup",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Your year in commits across GitHub, GitLab and Bitbucket, as a shareable infographic.",
+	"type": "module",
+	"license": "MIT",
+	"engines": {
+		"node": ">=26"
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "pnpm build && vite preview",
+		"prepare": "(svelte-kit sync && wrangler types) || echo \"\"",
+		"check": "wrangler types && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"test:unit": "vitest",
+		"test": "vitest --run",
+		"gen": "wrangler types",
+		"deploy": "pnpm build && wrangler deploy",
+		"test:e2e": "playwright test"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "12.26.0",
+			"onFail": "download"
+		}
+	},
+	"packageManager": "pnpm@12.26.0",
+	"devDependencies": {
+		"@fontsource-variable/space-grotesk": "^5.3.0",
+		"@fontsource/space-mono": "^5.3.0",
+		"@fortawesome/fontawesome-svg-core": "^7.3.1",
+		"@fortawesome/free-brands-svg-icons": "^7.3.1",
+		"@fortawesome/free-solid-svg-icons": "^7.3.1",
+		"@playwright/test": "^1.65.2",
+		"@sveltejs/adapter-cloudflare": "^9.0.1",
+		"@sveltejs/kit": "^3.4.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.2",
+		"@tailwindcss/vite": "^4.3.5",
+		"modern-screenshot": "^4.7.0",
+		"svelte": "^5.60.0",
+		"svelte-check": "^4.7.9",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.1",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.170.0"
+	}
 }
