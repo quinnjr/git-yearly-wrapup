@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/space-mono/400.css';
+@import '@fontsource/space-mono/700.css';
+
+@theme {
+	--font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Space Mono', ui-monospace, monospace;
+	--color-ink: #07070c;
+	--color-panel: #11111b;
+	--color-line: #232336;
+	--color-neon-1: #7cf7d4;
+	--color-neon-2: #6aa8ff;
+	--color-neon-3: #c77dff;
+	--color-neon-4: #ff6ec7;
+}
+
+html {
+	background: var(--color-ink);
+	color: #ececf4;
+	font-family: var(--font-sans);
+}
