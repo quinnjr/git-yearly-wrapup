@@ -36,3 +36,7 @@ vite.config.ts.timestamp-*
 worker-configuration.d.ts
 /test-results
 /playwright-report
+
+# Impeccable (per-developer)
+.claude/settings.local.json
+.impeccable/config.local.json
