@@ -12,7 +12,7 @@ It runs on the **Cloudflare Workers free plan**. There's no database: each provi
 | GitLab (gitlab.com) | `read_api read_user` | Commits you authored (matched by your verified emails) in projects you pushed to this year. |
 | Bitbucket (bitbucket.org) | Account: read + email, Repositories: read | Commits you authored (account or confirmed email) in every repo of your workspaces. |
 
-GitLab and Bitbucket are read repo by repo, in batches of at most 40 API calls per Worker request. If a provider rate-limits, the page waits and resumes.
+GitLab and Bitbucket are read repo by repo, in batches of at most 40 API calls and 12 commit pages per Worker request, which keeps each request inside the free plan's 10 ms CPU limit. Bitbucket only scans repos updated this year. If a provider rate-limits, the page waits and resumes.
 
 ## Requirements
 

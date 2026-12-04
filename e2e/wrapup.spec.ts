@@ -107,3 +107,69 @@ test('redirects to the landing page when nothing is connected', async ({ page })
 	await page.goto('/wrapup');
 	await expect(page).toHaveURL(/\/$/);
 });
+
+test('shows an error panel instead of a 0-commit card when every provider fails (#2)', async ({ page }) => {
+	await page.route('**/api/me', (r) =>
+		r.fulfill({ json: { providers: { github: { login: 'mira-k', name: 'Mira', avatarUrl: '/api/avatar?provider=github' }, gitlab: null, bitbucket: null } } })
+	);
+	await page.route('**/api/github/collect', (r) => r.fulfill({ status: 401, json: { error: 'reconnect' } }));
+	await page.goto('/wrapup');
+	await expect(page.getByText('Nothing to show yet')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Download .jpg' })).toHaveCount(0);
+});
+
+test('the card only credits providers that loaded (#2)', async ({ page }) => {
+	await mockApis(page);
+	await page.route('**/api/me', (r) =>
+		r.fulfill({
+			json: {
+				providers: {
+					github: { login: 'mira-k', name: 'Mira Kowalczyk', avatarUrl: '/api/avatar?provider=github' },
+					gitlab: { login: 'mira.gl', name: 'Mira', avatarUrl: '/api/avatar?provider=gitlab' },
+					bitbucket: null
+				}
+			}
+		})
+	);
+	await page.route('**/api/gitlab/collect', (r) => r.fulfill({ status: 401, json: { error: 'reconnect' } }));
+	await page.goto('/wrapup');
+	const card = page.getByLabel('Your card');
+	await expect(card.getByText('mira-k', { exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(card.getByText('mira.gl', { exact: true })).toHaveCount(0);
+});
+
+test('connecting another provider only collects the new one (#3)', async ({ page }) => {
+	await mockApis(page);
+	let githubCalls = 0;
+	page.on('request', (req) => {
+		if (req.url().includes('/api/github/collect')) {
+			githubCalls++;
+		}
+	});
+	await page.goto('/wrapup');
+	await expect(page.getByLabel('Your card').getByText('13', { exact: true })).toBeVisible({ timeout: 15_000 });
+	await page.route('**/api/me', (r) =>
+		r.fulfill({
+			json: {
+				providers: {
+					github: { login: 'mira-k', name: 'Mira Kowalczyk', avatarUrl: '/api/avatar?provider=github' },
+					gitlab: { login: 'mira.gl', name: 'Mira', avatarUrl: '/api/avatar?provider=gitlab' },
+					bitbucket: { login: 'mirak', name: 'Mira K', avatarUrl: '/api/avatar?provider=bitbucket' }
+				}
+			}
+		})
+	);
+	await page.route('**/api/gitlab/collect', (r) =>
+		r.fulfill({ json: { days: [{ date: `${year}-02-02`, repo: 'gitlab:9', count: 7 }], repos: [], next: null, progress: { done: 1, total: 1, label: '' } } })
+	);
+	await page.reload();
+	await expect(page.getByLabel('Your card').getByText('20', { exact: true })).toBeVisible({ timeout: 15_000 });
+	expect(githubCalls).toBe(1);
+});
+
+test('pages are served with anti-framing security headers (#14)', async ({ request }) => {
+	const res = await request.get('/');
+	expect(res.headers()['x-frame-options']).toBe('DENY');
+	expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+	expect(res.headers()['x-content-type-options']).toBe('nosniff');
+});

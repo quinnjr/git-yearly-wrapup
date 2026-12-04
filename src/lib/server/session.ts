@@ -2,6 +2,7 @@ import type { Cookies } from '@sveltejs/kit';
 import type { Provider } from '../types';
 import { seal, unseal } from './crypto';
 import { needsRefresh, refreshToken, type OAuthEnv, type TokenSet } from './oauth';
+import { ProviderError } from './budget';
 
 export interface SessionEnv extends OAuthEnv {
 	SESSION_SECRET: string;
@@ -47,10 +48,30 @@ export async function getTokens(
 			const fresh = await refreshToken(p, set, env, f);
 			await setTokens(cookies, env, p, fresh);
 			return fresh;
-		} catch {
-			clearTokens(cookies, p);
-			return null;
+		} catch (e) {
+			if (e instanceof ProviderError && e.status === 401) {
+				clearTokens(cookies, p);
+				return null;
+			}
+			// Temporary failure at the token endpoint: keep the session, let the caller retry.
+			throw e instanceof ProviderError ? e : new ProviderError(502);
 		}
+	}
+	return set;
+}
+
+/**
+ * Reads the token set without refreshing it (refreshing rotates GitLab's refresh token, so only
+ * the serialized collect requests may do it). Null when signed out or unrecoverably expired.
+ */
+export async function peekTokens(cookies: Cookies, env: SessionEnv, p: Provider): Promise<TokenSet | null> {
+	const raw = cookies.get(COOKIE[p]);
+	if (!raw) {
+		return null;
+	}
+	const set = await unseal<TokenSet>(raw, env.SESSION_SECRET);
+	if (!set || (needsRefresh(set) && !set.refresh)) {
+		return null;
 	}
 	return set;
 }

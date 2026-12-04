@@ -1,11 +1,13 @@
 import type { CollectResponse, RepoRef } from '../../types';
 import { isInYear, localDate, yearStartIso } from '../../time';
 import { authHeaders } from '../oauth';
-import { providerJson } from '../budget';
+import { ProviderError, providerJson } from '../budget';
 import { decodeCursor, encodeCursor, type CollectCtx } from './ctx';
 import { DayAccumulator, fetchOptional } from './aggregate';
 
 const API = 'https://gitlab.com/api/v4';
+/** GitLab has no field selection; cap parsed commit pages per Worker request to stay inside 10 ms CPU. */
+const MAX_COMMIT_PAGES = 12;
 
 interface Cursor {
 	phase: 'events' | 'projects';
@@ -66,67 +68,88 @@ export async function collectGitlab(ctx: CollectCtx): Promise<CollectResponse> {
 	const acc = new DayAccumulator();
 	const repos: RepoRef[] = [];
 	const seen = new Set<string>();
+	const knownProjects = new Set(c.projectIds);
+	let commitPages = 0;
+	let progressed = false;
+	let retryAfter: number | undefined;
 
-	while (ctx.remaining() >= 3) {
-		if (c.phase === 'events') {
-			const res = await ctx.fetch(`${API}/events?action=pushed&after=${ctx.year - 1}-12-30&per_page=100&page=${c.eventsPage}`, { headers });
-			for (const e of await providerJson<{ project_id: number | null }[]>(res)) {
-				if (typeof e.project_id === 'number' && !c.projectIds.includes(e.project_id)) {
-					c.projectIds.push(e.project_id);
+	try {
+		while (ctx.remaining() >= 3 && commitPages < MAX_COMMIT_PAGES) {
+			if (c.phase === 'events') {
+				const res = await ctx.fetch(`${API}/events?action=pushed&after=${ctx.year - 1}-12-30&per_page=100&page=${c.eventsPage}`, { headers });
+				for (const e of await providerJson<{ project_id: number | null }[]>(res)) {
+					if (typeof e.project_id === 'number' && !knownProjects.has(e.project_id)) {
+						knownProjects.add(e.project_id);
+						c.projectIds.push(e.project_id);
+					}
 				}
-			}
-			const next = Number(res.headers.get('x-next-page'));
-			if (next > 0) {
-				c.eventsPage = next;
-			} else {
-				c.phase = 'projects';
-			}
-			continue;
-		}
-		if (c.pi >= c.projectIds.length) {
-			break;
-		}
-		const id = c.projectIds[c.pi];
-		if (c.commitsPage === 1) {
-			const project = await fetchOptional<{ path_with_namespace: string; visibility: string }>(ctx.fetch, `${API}/projects/${id}`, headers);
-			if (!project) {
-				c.pi++;
+				const next = Number(res.headers.get('x-next-page'));
+				if (next > 0) {
+					c.eventsPage = next;
+				} else {
+					c.phase = 'projects';
+				}
+				progressed = true;
 				continue;
 			}
-			const langs = await fetchOptional<Record<string, number>>(ctx.fetch, `${API}/projects/${id}/languages`, headers);
-			repos.push({
-				key: `gitlab:${id}`,
-				provider: 'gitlab',
-				name: project.data.path_with_namespace,
-				private: project.data.visibility !== 'public',
-				language: langs ? topLanguage(langs.data) : null
-			});
-		}
-		const page = await fetchOptional<GlCommit[]>(
-			ctx.fetch,
-			`${API}/projects/${id}/repository/commits?all=true&since=${encodeURIComponent(since)}&per_page=100&page=${c.commitsPage}`,
-			headers
-		);
-		for (const commit of page?.data ?? []) {
-			const date = localDate(commit.authored_date, ctx.tz);
-			const key = `${id}:${commit.id}`;
-			if (!seen.has(key) && emails.has((commit.author_email ?? '').toLowerCase()) && isInYear(date, ctx.year)) {
-				seen.add(key);
-				acc.add(date, `gitlab:${id}`);
+			if (c.pi >= c.projectIds.length) {
+				break;
 			}
+			const id = c.projectIds[c.pi];
+			if (c.commitsPage === 1) {
+				const project = await fetchOptional<{ path_with_namespace: string; visibility: string }>(ctx.fetch, `${API}/projects/${id}`, headers);
+				if (!project) {
+					c.pi++;
+					progressed = true;
+					continue;
+				}
+				const langs = await fetchOptional<Record<string, number>>(ctx.fetch, `${API}/projects/${id}/languages`, headers);
+				repos.push({
+					key: `gitlab:${id}`,
+					provider: 'gitlab',
+					name: project.data.path_with_namespace,
+					private: project.data.visibility !== 'public',
+					language: langs ? topLanguage(langs.data) : null
+				});
+			}
+			commitPages++;
+			const page = await fetchOptional<GlCommit[]>(
+				ctx.fetch,
+				`${API}/projects/${id}/repository/commits?all=true&since=${encodeURIComponent(since)}&per_page=100&page=${c.commitsPage}`,
+				headers
+			);
+			for (const commit of page?.data ?? []) {
+				const key = `${id}:${commit.id}`;
+				if (seen.has(key) || !emails.has((commit.author_email ?? '').toLowerCase())) {
+					continue;
+				}
+				const date = localDate(commit.authored_date, ctx.tz);
+				if (isInYear(date, ctx.year)) {
+					seen.add(key);
+					acc.add(date, `gitlab:${id}`);
+				}
+			}
+			const next = Number(page?.res.headers.get('x-next-page'));
+			if (next > 0) {
+				c.commitsPage = next;
+			} else {
+				c.pi++;
+				c.commitsPage = 1;
+			}
+			progressed = true;
 		}
-		const next = Number(page?.res.headers.get('x-next-page'));
-		if (next > 0) {
-			c.commitsPage = next;
+	} catch (e) {
+		if (e instanceof ProviderError && e.status === 429 && progressed) {
+			retryAfter = e.retryAfter;
 		} else {
-			c.pi++;
-			c.commitsPage = 1;
+			throw e;
 		}
 	}
-	const done = c.phase === 'projects' && c.pi >= c.projectIds.length;
+	const done = retryAfter === undefined && c.phase === 'projects' && c.pi >= c.projectIds.length;
 	return {
 		days: acc.toDays(),
 		repos,
+		retryAfter,
 		next: done ? null : encodeCursor(c),
 		progress: {
 			done: c.pi,

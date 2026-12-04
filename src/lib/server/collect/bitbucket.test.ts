@@ -112,3 +112,57 @@ describe('collectBitbucket', () => {
 		expect(all.flatMap((r) => r.days).reduce((s, d) => s + d.count, 0)).toBe(2);
 	});
 });
+
+describe('collectBitbucket review fixes', () => {
+	it('asks only for the fields it needs and only repos updated this year (#1, #4)', async () => {
+		const api = bitbucketApi({ one: [[mine('a', '2026-02-01T10:00:00+00:00')]] });
+		await runAll(api.fetch);
+		const repoList = api.calls.find((c) => c.startsWith('/2.0/repositories/ws1?'))!;
+		const commits = api.calls.find((c) => c.includes('/one/commits'))!;
+		const q = new URL('https://x' + repoList).searchParams;
+		expect(q.get('q')).toBe('updated_on>=2026-01-01T00:00:00.000Z');
+		expect(q.get('fields')).toContain('values.full_name');
+		expect(new URL('https://x' + commits).searchParams.get('fields')).toBe('next,values.hash,values.date,values.author.raw,values.author.user.uuid');
+	});
+
+	it('returns finished work with retryAfter when rate limited mid-request, then resumes (#10)', async () => {
+		const pages = [[mine('a', '2026-01-05T00:00:00+00:00')], [mine('b', '2026-01-06T00:00:00+00:00')], [mine('c', '2026-01-07T00:00:00+00:00')]];
+		const api = bitbucketApi({ one: pages });
+		let limited = false;
+		const f = (async (input: string) => {
+			if (String(input).includes('/one/commits') && String(input).includes('page=3') && !limited) {
+				limited = true;
+				return new Response('', { status: 429, headers: { 'Retry-After': '12' } });
+			}
+			return api.fetch(input);
+		}) as unknown as typeof fetch;
+		const b = budgetFetch(f, 40);
+		const first = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: null, fetch: b.fetch, remaining: b.remaining });
+		expect(first.retryAfter).toBe(12);
+		expect(first.next).not.toBeNull();
+		expect(first.days.reduce((s, d) => s + d.count, 0)).toBe(2);
+		const b2 = budgetFetch(f, 40);
+		const second = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: first.next, fetch: b2.fetch, remaining: b2.remaining });
+		expect(second.days.reduce((s, d) => s + d.count, 0)).toBe(1);
+	});
+
+	it('rejects a tampered cursor with dot-only path segments (#11)', async () => {
+		const evil = btoa(JSON.stringify({ phase: 'commits', page: 1, workspaces: [], wi: 0, repos: [{ n: '../..', u: 'x' }], ri: 0, commitsPage: null, oldPages: 0 }));
+		const api = bitbucketApi({});
+		const b = budgetFetch(api.fetch, 40);
+		await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: evil, fetch: b.fetch, remaining: b.remaining });
+		expect(api.calls.some((c) => c.includes('..'))).toBe(false);
+		expect(api.calls.some((c) => c.startsWith('/2.0/user/workspaces'))).toBe(true);
+	});
+});
+
+describe('collectBitbucket CPU cap (review #1)', () => {
+	it('parses at most 12 commit pages per request', async () => {
+		const pages = Array.from({ length: 30 }, (_, i) => [mine(`c${i}`, '2026-02-01T10:00:00+00:00')]);
+		const api = bitbucketApi({ one: pages });
+		const b = budgetFetch(api.fetch, 40);
+		const r = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: null, fetch: b.fetch, remaining: b.remaining });
+		expect(api.calls.filter((x) => x.includes('/commits')).length).toBeLessThanOrEqual(12);
+		expect(r.next).not.toBeNull();
+	});
+});

@@ -108,3 +108,38 @@ describe('collectGitlab', () => {
 		expect(all.flatMap((r) => r.repos).map((r) => r.key)).toEqual(['gitlab:1']);
 	});
 });
+
+describe('collectGitlab review fixes', () => {
+	it('caps commit pages per request so one request cannot blow the CPU budget (#1)', async () => {
+		const pages = Array.from({ length: 30 }, (_, i) => [c(`s${i}`, 'dev@example.com', '2026-02-01T10:00:00Z')]);
+		const api = gitlabApi({ 1: pages });
+		const b = budgetFetch(api.fetch, 40);
+		await collectGitlab({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: null, fetch: b.fetch, remaining: b.remaining });
+		expect(api.calls.filter((x) => x.includes('/repository/commits')).length).toBeLessThanOrEqual(12);
+	});
+
+	it('returns finished work with retryAfter when rate limited mid-request (#10)', async () => {
+		const api = gitlabApi({ 1: [[c('a', 'dev@example.com', '2026-02-01T10:00:00Z')]], 2: [[c('d', 'alt@example.com', '2026-03-05T10:00:00Z')]] });
+		let limited = false;
+		const f = (async (input: string) => {
+			if (String(input).includes('/projects/2') && !limited) {
+				limited = true;
+				return new Response('', { status: 429, headers: { 'Retry-After': '5' } });
+			}
+			return api.fetch(input);
+		}) as unknown as typeof fetch;
+		const all: Awaited<ReturnType<typeof collectGitlab>>[] = [];
+		let cursor: string | null = null;
+		for (let i = 0; i < 5; i++) {
+			const b = budgetFetch(f, 40);
+			const r = await collectGitlab({ token: 't', user, tz: 'UTC', year: 2026, now, cursor, fetch: b.fetch, remaining: b.remaining });
+			all.push(r);
+			cursor = r.next;
+			if (!cursor) {
+				break;
+			}
+		}
+		expect(all[0].retryAfter).toBe(5);
+		expect(all.flatMap((r) => r.days).reduce((s, d) => s + d.count, 0)).toBe(2);
+	});
+});

@@ -19,7 +19,12 @@ function unb64url(s: string): Uint8Array<ArrayBuffer> {
 	return out;
 }
 
+export const MIN_SECRET_LENGTH = 32;
+
 function key(secret: string): Promise<CryptoKey> {
+	if (typeof secret !== 'string' || secret.length < MIN_SECRET_LENGTH) {
+		return Promise.reject(new Error(`SESSION_SECRET must be set to at least ${MIN_SECRET_LENGTH} characters`));
+	}
 	let k = keys.get(secret);
 	if (!k) {
 		k = crypto.subtle

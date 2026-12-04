@@ -48,10 +48,32 @@ export function isValidTimeZone(tz: string): boolean {
 	}
 }
 
+const BUCKET = 15 * 60_000;
+const offsetCache = new Map<string, number>();
+
+/**
+ * UTC offset of `tz` at `ms`, cached per 15-minute UTC bucket. All current offsets are whole
+ * multiples of 15 minutes, so every offset transition lands on a bucket boundary and the cached
+ * value is exact for the whole bucket.
+ */
+function cachedOffset(ms: number, tz: string): number {
+	const bucket = Math.floor(ms / BUCKET);
+	const key = `${tz}|${bucket}`;
+	let off = offsetCache.get(key);
+	if (off === undefined) {
+		off = tzOffset(bucket * BUCKET, tz);
+		if (offsetCache.size > 50_000) {
+			offsetCache.clear();
+		}
+		offsetCache.set(key, off);
+	}
+	return off;
+}
+
 /** YYYY-MM-DD of an ISO instant in timezone `tz` (UTC if `tz` is invalid). */
 export function localDate(iso: string, tz: string): string {
-	const p = parts(Date.parse(iso), tz);
-	return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+	const ms = Date.parse(iso);
+	return new Date(ms + cachedOffset(ms, tz)).toISOString().slice(0, 10);
 }
 
 /** UTC ISO instant of local midnight starting `year-month-day` in timezone `tz` (month is 1-based). */

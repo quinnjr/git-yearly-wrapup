@@ -34,6 +34,8 @@ export interface CollectResponse {
 	privateContributions?: number;
 	next: string | null;
 	progress: CollectProgress;
+	/** Set when the provider rate-limited mid-request: the work so far is returned, wait this many seconds before `next`. */
+	retryAfter?: number;
 }
 
 export interface PublicUser {

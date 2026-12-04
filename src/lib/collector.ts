@@ -19,6 +19,13 @@ export interface CollectOptions {
 	fetch?: typeof fetch;
 	onUpdate: (state: CollectState) => void;
 	sleep?: (ms: number) => Promise<void>;
+	/** Already-finished provider states to carry into the result (not re-collected). */
+	initial?: CollectState;
+}
+
+/** Providers that still need collecting: connected ones without a cached `done` state. */
+export function providersToCollect(connected: Provider[], cached: CollectState | null): Provider[] {
+	return connected.filter((p) => cached?.[p]?.status !== 'done');
 }
 
 const MAX_TRANSIENT_RETRIES = 2;
@@ -33,7 +40,7 @@ const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 export async function collectAll(providers: Provider[], opts: CollectOptions): Promise<CollectState> {
 	const f = opts.fetch ?? fetch;
 	const sleep = opts.sleep ?? defaultSleep;
-	const state: CollectState = {};
+	const state: CollectState = { ...structuredClone(opts.initial ?? {}) };
 	const emit = () => opts.onUpdate(structuredClone(state));
 
 	for (const p of providers) {
@@ -90,6 +97,15 @@ export async function collectAll(providers: Provider[], opts: CollectOptions): P
 				s.privateContributions += body.privateContributions ?? 0;
 				s.progress = body.progress;
 				cursor = body.next;
+				if (cursor && body.retryAfter) {
+					const ms = Math.max(1, body.retryAfter) * 1000;
+					s.status = 'waiting';
+					s.waitUntil = Date.now() + ms;
+					emit();
+					await sleep(ms);
+					s.status = 'loading';
+					s.waitUntil = undefined;
+				}
 				if (!cursor) {
 					s.status = 'done';
 					emit();

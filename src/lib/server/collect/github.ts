@@ -5,7 +5,7 @@ import { ProviderError, providerJson } from '../budget';
 import type { CollectCtx } from './ctx';
 
 interface GhRepoContribution {
-	repository: { databaseId: number; nameWithOwner: string; isPrivate: boolean; primaryLanguage: { name: string } | null };
+	repository: null | { databaseId: number; nameWithOwner: string; isPrivate: boolean; primaryLanguage: { name: string } | null };
 	contributions: { nodes: { occurredAt: string; commitCount: number }[] };
 }
 
@@ -16,7 +16,7 @@ interface GhCollection {
 }
 
 interface GhResponse {
-	data?: { viewer: Record<string, GhCollection | null> };
+	data?: { viewer: Record<string, GhCollection | null> } | null;
 	errors?: { message: string }[];
 }
 
@@ -57,7 +57,7 @@ export function githubQuery(ranges: Range[]): string {
 }
 
 export function normalizeGithub(json: GhResponse): { days: DayCount[]; repos: RepoRef[]; privateContributions: number } {
-	if (json.errors?.length || !json.data) {
+	if (!json.data?.viewer) {
 		throw new ProviderError(502);
 	}
 	const days: DayCount[] = [];
@@ -70,7 +70,10 @@ export function normalizeGithub(json: GhResponse): { days: DayCount[]; repos: Re
 			continue;
 		}
 		privateContributions += c.restrictedContributionsCount ?? 0;
-		for (const rc of c.commitContributionsByRepository) {
+		for (const rc of c.commitContributionsByRepository ?? []) {
+			if (!rc?.repository) {
+				continue;
+			}
 			const key = `github:${rc.repository.databaseId}`;
 			if (!repos.has(key)) {
 				repos.set(key, {

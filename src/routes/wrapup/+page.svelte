@@ -8,7 +8,7 @@
 	import { faDownload, faShareNodes, faRotate, faXmark, faPlus, faTriangleExclamation, faCircleNotch, faHourglassHalf, faCheck } from '@fortawesome/free-solid-svg-icons';
 	import { PROVIDER_ICON, PROVIDER_NAME } from '#lib/icons.ts';
 	import { PROVIDERS, type Provider, type PublicUser } from '#lib/types.ts';
-	import { collectAll, loadCache, saveCache, clearCache, type CollectState, type ProviderState } from '#lib/collector.ts';
+	import { collectAll, loadCache, saveCache, clearCache, providersToCollect, type CollectState, type ProviderState } from '#lib/collector.ts';
 	import { computeStats } from '#lib/stats.ts';
 	import { localDate } from '#lib/time.ts';
 	import { cardToJpegBlob, canShareFiles, downloadBlob, shareBlob } from '#lib/export.ts';
@@ -31,8 +31,9 @@
 	const states = $derived(connected.map((p) => [p, collect[p]] as const));
 	const finished = $derived(connected.length > 0 && connected.every((p) => collect[p] && !['loading', 'waiting', 'idle'].includes(collect[p]!.status)));
 	const done = $derived(connected.filter((p) => collect[p]?.status === 'done'));
+	const nothingLoaded = $derived(finished && done.length === 0);
 	const stats = $derived(
-		finished
+		finished && done.length > 0
 			? computeStats(
 					done.flatMap((p) => collect[p]!.days),
 					done.flatMap((p) => collect[p]!.repos),
@@ -40,12 +41,13 @@
 				)
 			: null
 	);
+	// Only providers whose data actually loaded are credited on the card.
 	const user = $derived<CardUser | null>(
-		connected.length
+		done.length
 			? {
-					name: me![connected[0]]!.name,
-					avatarSrc: me![connected[0]]!.avatarUrl,
-					handles: connected.map((p) => ({ provider: p, login: me![p]!.login }))
+					name: me![done[0]]!.name,
+					avatarSrc: me![done[0]]!.avatarUrl,
+					handles: done.map((p) => ({ provider: p, login: me![p]!.login }))
 				}
 			: null
 	);
@@ -57,13 +59,24 @@
 	}
 
 	async function run(force = false) {
-		const cached = force ? null : loadCache(sessionStorage, year);
-		if (cached && connected.every((p) => cached[p]?.status === 'done')) {
-			collect = cached;
+		if (force) {
+			clearCache(sessionStorage, year);
+		}
+		const cached = loadCache(sessionStorage, year);
+		const initial: CollectState = {};
+		for (const p of connected) {
+			if (cached?.[p]?.status === 'done') {
+				initial[p] = cached[p];
+			}
+		}
+		const todo = providersToCollect(connected, cached);
+		if (!todo.length) {
+			collect = initial;
 			return;
 		}
-		collect = await collectAll(connected, {
+		collect = await collectAll(todo, {
 			tz,
+			initial,
 			onUpdate: (s) => {
 				collect = s;
 			}
@@ -73,7 +86,6 @@
 
 	async function disconnect(p: Provider) {
 		await fetch(`/auth/${p}/logout`, { method: 'POST' });
-		clearCache(sessionStorage, year);
 		await loadMe();
 		if (!connected.length) {
 			await goto('/');
@@ -234,7 +246,18 @@
 	</aside>
 
 	<section aria-label="Your card" class="min-w-0 lg:pt-2">
-		{#if stats && user}
+		{#if nothingLoaded}
+			<div class="grid aspect-[4/5] max-h-[80dvh] w-full max-w-[640px] place-items-center rounded-[18px] border border-dashed border-coral/50 p-8">
+				<div class="max-w-[38ch] text-center">
+					<Icon icon={faTriangleExclamation} class="text-3xl text-coral" />
+					<p class="mt-4 text-xl font-semibold tracking-tight">Nothing to show yet</p>
+					<p class="mt-2 text-sm leading-relaxed text-mute">None of your sources finished loading. Reconnect the ones marked in the list, or refresh to try again.</p>
+					<button type="button" onclick={() => run(true)} class="mt-5 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm transition-colors hover:border-lime hover:text-lime">
+						<Icon icon={faRotate} />Try again
+					</button>
+				</div>
+			</div>
+		{:else if stats && user}
 			<ScaledCard {...CARD_SIZE[format]} fitViewport>
 				<WrapupCard bind:node={cardNode} {stats} {format} {showPrivate} {user} {today} siteUrl={page.url.host} />
 			</ScaledCard>

@@ -39,3 +39,25 @@ describe('isInYear / daysInYear / dayOfYear', () => {
 		expect(dayOfYear('2026-12-31')).toBe(364);
 	});
 });
+
+describe('localDate performance (review #1)', () => {
+	it('formats at most once per 15-minute bucket, not once per commit', async () => {
+		const { vi } = await import('vitest');
+		const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+		const base = Date.parse('2026-05-10T00:00:00Z');
+		for (let i = 0; i < 4000; i++) {
+			localDate(new Date(base + i * 30_000).toISOString(), 'Asia/Kathmandu');
+		}
+		// 4000 × 30s ≈ 33.3 hours → 134 fifteen-minute buckets
+		expect(spy.mock.calls.length).toBeLessThanOrEqual(135);
+		spy.mockRestore();
+	});
+	it('stays correct across a DST change', () => {
+		// US DST starts 2026-03-08 07:00Z; 06:30Z is 01:30 EST, 07:30Z is 03:30 EDT — both Mar 8
+		expect(localDate('2026-03-08T04:59:00Z', 'America/New_York')).toBe('2026-03-07');
+		expect(localDate('2026-03-08T05:00:00Z', 'America/New_York')).toBe('2026-03-08');
+		expect(localDate('2026-11-01T03:59:00Z', 'America/New_York')).toBe('2026-10-31');
+		expect(localDate('2026-11-01T04:00:00Z', 'America/New_York')).toBe('2026-11-01');
+		expect(localDate('2026-01-01T00:00:00+05:45', 'Asia/Kathmandu')).toBe('2026-01-01');
+	});
+});

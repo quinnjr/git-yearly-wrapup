@@ -24,3 +24,14 @@ describe('seal/unseal', () => {
 		expect(await unseal('', SECRET)).toBeNull();
 	});
 });
+
+describe('secret validation (review #6)', () => {
+	it('refuses to seal with a missing or short secret', async () => {
+		await expect(seal({ a: 1 }, '')).rejects.toThrow(/SESSION_SECRET/);
+		await expect(seal({ a: 1 }, undefined as unknown as string)).rejects.toThrow(/SESSION_SECRET/);
+		await expect(seal({ a: 1 }, 'short-secret')).rejects.toThrow(/SESSION_SECRET/);
+	});
+	it('unseal with a short secret is just "not logged in"', async () => {
+		expect(await unseal('a.b', 'short')).toBeNull();
+	});
+});

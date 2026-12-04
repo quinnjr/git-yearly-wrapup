@@ -52,3 +52,25 @@ describe('collectGithub', () => {
 		expect(res.days).toHaveLength(4);
 	});
 });
+
+describe('normalizeGithub partial data (review #12)', () => {
+	it('uses data alongside errors and skips null repositories', () => {
+		const json = {
+			errors: [{ message: 'Something went wrong while executing your query.' }],
+			data: {
+				viewer: {
+					q0: {
+						totalCommitContributions: 1,
+						restrictedContributionsCount: 0,
+						commitContributionsByRepository: [
+							{ repository: null, contributions: { nodes: [{ occurredAt: '2026-01-02T00:00:00Z', commitCount: 9 }] } },
+							{ repository: { databaseId: 5, nameWithOwner: 'a/b', isPrivate: false, primaryLanguage: null }, contributions: { nodes: [{ occurredAt: '2026-01-03T00:00:00Z', commitCount: 1 }] } }
+						]
+					}
+				}
+			}
+		};
+		const r = normalizeGithub(json as never);
+		expect(r.days).toEqual([{ date: '2026-01-03', repo: 'github:5', count: 1 }]);
+	});
+});

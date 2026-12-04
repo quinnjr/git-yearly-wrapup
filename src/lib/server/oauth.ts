@@ -1,6 +1,6 @@
 import type { Provider } from '../types';
 import { b64url } from './crypto';
-import { providerJson } from './budget';
+import { ProviderError, providerJson } from './budget';
 
 export const USER_AGENT = 'git-yearly-wrapup';
 
@@ -118,7 +118,12 @@ async function tokenRequest(p: Provider, params: Record<string, string>, env: OA
 		body.set('client_id', id);
 		body.set('client_secret', secret);
 	}
-	const raw = await providerJson<RawToken>(await f(CONFIG[p].token, { method: 'POST', headers, body }));
+	const res = await f(CONFIG[p].token, { method: 'POST', headers, body });
+	if (res.status === 400 || res.status === 401) {
+		// invalid_grant / revoked refresh token: the session cannot be recovered.
+		throw new ProviderError(401);
+	}
+	const raw = await providerJson<RawToken>(res);
 	if (!raw.access_token) {
 		throw new Error(`Token exchange failed: ${raw.error ?? 'no access_token'}`);
 	}

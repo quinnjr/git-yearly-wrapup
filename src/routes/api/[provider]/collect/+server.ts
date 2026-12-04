@@ -25,14 +25,15 @@ export const POST: RequestHandler = async ({ params, request, cookies, fetch }) 
 	const tz = typeof body.tz === 'string' && isValidTimeZone(body.tz) ? body.tz : 'UTC';
 	const cursor = typeof body.cursor === 'string' ? body.cursor : null;
 
-	const set = await getTokens(cookies, getEnv(), p, fetch);
-	if (!set) {
-		return json({ error: 'reconnect' }, { status: 401 });
-	}
 	const now = new Date();
 	const year = Number(localDate(now.toISOString(), tz).slice(0, 4));
+	// 40 budgeted calls + at most 1 token refresh = 41, under the free plan's 50 subrequests.
 	const budget = budgetFetch(fetch, 40);
 	try {
+		const set = await getTokens(cookies, getEnv(), p, fetch);
+		if (!set) {
+			return json({ error: 'reconnect' }, { status: 401 });
+		}
 		const res = await COLLECTORS[p]({ token: set.access, user: set.user, tz, year, now, cursor, fetch: budget.fetch, remaining: budget.remaining });
 		return json(res, { headers: { 'Cache-Control': 'no-store' } });
 	} catch (e) {
