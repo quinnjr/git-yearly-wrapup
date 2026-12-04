@@ -6,12 +6,29 @@
 				"restrictedContributionsCount": 3,
 				"commitContributionsByRepository": [
 					{
-						"repository": { "databaseId": 11, "nameWithOwner": "octo/alpha", "isPrivate": false, "primaryLanguage": { "name": "Rust" } },
-						"contributions": { "nodes": [ { "occurredAt": "2026-01-02T08:00:00Z", "commitCount": 2 }, { "occurredAt": "2026-02-10T08:00:00Z", "commitCount": 1 } ] }
+						"repository": {
+							"databaseId": 11,
+							"nameWithOwner": "octo/alpha",
+							"isPrivate": false,
+							"primaryLanguage": { "name": "Rust" }
+						},
+						"contributions": {
+							"nodes": [
+								{ "occurredAt": "2026-01-02T08:00:00Z", "commitCount": 2 },
+								{ "occurredAt": "2026-02-10T08:00:00Z", "commitCount": 1 }
+							]
+						}
 					},
 					{
-						"repository": { "databaseId": 22, "nameWithOwner": "octo/beta", "isPrivate": false, "primaryLanguage": null },
-						"contributions": { "nodes": [ { "occurredAt": "2026-01-02T08:00:00Z", "commitCount": 2 } ] }
+						"repository": {
+							"databaseId": 22,
+							"nameWithOwner": "octo/beta",
+							"isPrivate": false,
+							"primaryLanguage": null
+						},
+						"contributions": {
+							"nodes": [{ "occurredAt": "2026-01-02T08:00:00Z", "commitCount": 2 }]
+						}
 					}
 				]
 			},
@@ -20,8 +37,15 @@
 				"restrictedContributionsCount": 1,
 				"commitContributionsByRepository": [
 					{
-						"repository": { "databaseId": 11, "nameWithOwner": "octo/alpha", "isPrivate": false, "primaryLanguage": { "name": "Rust" } },
-						"contributions": { "nodes": [ { "occurredAt": "2026-05-05T07:00:00Z", "commitCount": 4 } ] }
+						"repository": {
+							"databaseId": 11,
+							"nameWithOwner": "octo/alpha",
+							"isPrivate": false,
+							"primaryLanguage": { "name": "Rust" }
+						},
+						"contributions": {
+							"nodes": [{ "occurredAt": "2026-05-05T07:00:00Z", "commitCount": 4 }]
+						}
 					}
 				]
 			}

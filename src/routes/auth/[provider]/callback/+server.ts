@@ -12,7 +12,10 @@ export const GET: RequestHandler = async ({ params, url, cookies, fetch }) => {
 		error(404, 'Unknown provider');
 	}
 	const env = getEnv();
-	const stored = await unseal<{ state: string; verifier: string }>(cookies.get(OAUTH_STATE_COOKIE(p)) ?? '', env.SESSION_SECRET);
+	const stored = await unseal<{ state: string; verifier: string }>(
+		cookies.get(OAUTH_STATE_COOKIE(p)) ?? '',
+		env.SESSION_SECRET
+	);
 	cookies.delete(OAUTH_STATE_COOKIE(p), OAUTH_STATE_OPTS);
 	if (url.searchParams.get('error')) {
 		redirect(303, '/?denied=' + p);
@@ -23,7 +26,12 @@ export const GET: RequestHandler = async ({ params, url, cookies, fetch }) => {
 	}
 	let set;
 	try {
-		set = await exchangeCode(p, { code, verifier: stored.verifier, redirectUri: `${url.origin}/auth/${p}/callback` }, env, fetch);
+		set = await exchangeCode(
+			p,
+			{ code, verifier: stored.verifier, redirectUri: `${url.origin}/auth/${p}/callback` },
+			env,
+			fetch
+		);
 	} catch {
 		error(502, `Could not complete ${p} sign-in. Please try again.`);
 	}

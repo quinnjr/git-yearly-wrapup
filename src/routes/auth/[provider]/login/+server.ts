@@ -18,7 +18,11 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 	}
 	const state = randomToken();
 	const verifier = randomToken(48);
-	cookies.set(OAUTH_STATE_COOKIE(p), await seal({ state, verifier }, env.SESSION_SECRET), OAUTH_STATE_OPTS);
+	cookies.set(
+		OAUTH_STATE_COOKIE(p),
+		await seal({ state, verifier }, env.SESSION_SECRET),
+		OAUTH_STATE_OPTS
+	);
 	redirect(
 		302,
 		authorizeUrl(p, {

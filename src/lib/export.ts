@@ -1,8 +1,18 @@
 import { domToJpeg } from 'modern-screenshot';
 
-export async function cardToJpegBlob(node: HTMLElement, width: number, height: number): Promise<Blob> {
+export async function cardToJpegBlob(
+	node: HTMLElement,
+	width: number,
+	height: number
+): Promise<Blob> {
 	await document.fonts.ready;
-	const dataUrl = await domToJpeg(node, { width, height, scale: 1, quality: 0.92, backgroundColor: '#0d0f14' });
+	const dataUrl = await domToJpeg(node, {
+		width,
+		height,
+		scale: 1,
+		quality: 0.92,
+		backgroundColor: '#0d0f14'
+	});
 	return (await fetch(dataUrl)).blob();
 }
 
@@ -19,7 +29,10 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 export function canShareFiles(): boolean {
 	try {
-		return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] });
+		return (
+			typeof navigator.canShare === 'function' &&
+			navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] })
+		);
 	} catch {
 		return false;
 	}

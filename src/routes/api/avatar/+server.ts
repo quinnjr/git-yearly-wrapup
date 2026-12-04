@@ -16,7 +16,9 @@ export const GET: RequestHandler = async ({ url, cookies, fetch }) => {
 	if (!set?.user.avatarUrl || !/^https:\/\//.test(set.user.avatarUrl)) {
 		error(404, 'No avatar');
 	}
-	const res = avatarResponse(await fetch(set.user.avatarUrl, { headers: { 'User-Agent': USER_AGENT } }));
+	const res = avatarResponse(
+		await fetch(set.user.avatarUrl, { headers: { 'User-Agent': USER_AGENT } })
+	);
 	if (!res) {
 		error(404, 'No avatar');
 	}

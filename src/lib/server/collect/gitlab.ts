@@ -37,8 +37,12 @@ function validCursor(c: Cursor | null): c is Cursor {
 }
 
 async function userEmails(ctx: CollectCtx, headers: Record<string, string>): Promise<Set<string>> {
-	const u = await providerJson<{ email?: string; commit_email?: string; public_email?: string }>(await ctx.fetch(`${API}/user`, { headers }));
-	const extra = await providerJson<{ email: string; confirmed_at: string | null }[]>(await ctx.fetch(`${API}/user/emails`, { headers }));
+	const u = await providerJson<{ email?: string; commit_email?: string; public_email?: string }>(
+		await ctx.fetch(`${API}/user`, { headers })
+	);
+	const extra = await providerJson<{ email: string; confirmed_at: string | null }[]>(
+		await ctx.fetch(`${API}/user/emails`, { headers })
+	);
 	const all = [
 		u.email,
 		u.commit_email,
@@ -62,7 +66,9 @@ function topLanguage(langs: Record<string, number>): string | null {
 export async function collectGitlab(ctx: CollectCtx): Promise<CollectResponse> {
 	const headers = authHeaders(ctx.token);
 	const decoded = decodeCursor<Cursor>(ctx.cursor);
-	const c: Cursor = validCursor(decoded) ? decoded : { phase: 'events', eventsPage: 1, projectIds: [], pi: 0, commitsPage: 1 };
+	const c: Cursor = validCursor(decoded)
+		? decoded
+		: { phase: 'events', eventsPage: 1, projectIds: [], pi: 0, commitsPage: 1 };
 	const since = yearStartIso(ctx.year, ctx.tz);
 	const emails = await userEmails(ctx, headers);
 	const acc = new DayAccumulator();
@@ -76,7 +82,10 @@ export async function collectGitlab(ctx: CollectCtx): Promise<CollectResponse> {
 	try {
 		while (ctx.remaining() >= 3 && commitPages < MAX_COMMIT_PAGES) {
 			if (c.phase === 'events') {
-				const res = await ctx.fetch(`${API}/events?action=pushed&after=${ctx.year - 1}-12-30&per_page=100&page=${c.eventsPage}`, { headers });
+				const res = await ctx.fetch(
+					`${API}/events?action=pushed&after=${ctx.year - 1}-12-30&per_page=100&page=${c.eventsPage}`,
+					{ headers }
+				);
 				for (const e of await providerJson<{ project_id: number | null }[]>(res)) {
 					if (typeof e.project_id === 'number' && !knownProjects.has(e.project_id)) {
 						knownProjects.add(e.project_id);
@@ -97,13 +106,21 @@ export async function collectGitlab(ctx: CollectCtx): Promise<CollectResponse> {
 			}
 			const id = c.projectIds[c.pi];
 			if (c.commitsPage === 1) {
-				const project = await fetchOptional<{ path_with_namespace: string; visibility: string }>(ctx.fetch, `${API}/projects/${id}`, headers);
+				const project = await fetchOptional<{ path_with_namespace: string; visibility: string }>(
+					ctx.fetch,
+					`${API}/projects/${id}`,
+					headers
+				);
 				if (!project) {
 					c.pi++;
 					progressed = true;
 					continue;
 				}
-				const langs = await fetchOptional<Record<string, number>>(ctx.fetch, `${API}/projects/${id}/languages`, headers);
+				const langs = await fetchOptional<Record<string, number>>(
+					ctx.fetch,
+					`${API}/projects/${id}/languages`,
+					headers
+				);
 				repos.push({
 					key: `gitlab:${id}`,
 					provider: 'gitlab',
@@ -154,7 +171,10 @@ export async function collectGitlab(ctx: CollectCtx): Promise<CollectResponse> {
 		progress: {
 			done: c.pi,
 			total: c.phase === 'projects' ? c.projectIds.length : null,
-			label: c.phase === 'events' ? 'Finding projects you pushed to…' : `Reading commits in ${c.projectIds.length} projects`
+			label:
+				c.phase === 'events'
+					? 'Finding projects you pushed to…'
+					: `Reading commits in ${c.projectIds.length} projects`
 		}
 	};
 }

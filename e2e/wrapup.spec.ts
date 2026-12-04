@@ -17,14 +17,21 @@ function jpegSize(buf: Buffer): { width: number; height: number } {
 }
 
 const year = new Date().getFullYear();
-const AVATAR = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const AVATAR = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+	'base64'
+);
 
 async function mockApis(page: Page) {
 	await page.route('**/api/me', (r) =>
 		r.fulfill({
 			json: {
 				providers: {
-					github: { login: 'mira-k', name: 'Mira Kowalczyk', avatarUrl: '/api/avatar?provider=github' },
+					github: {
+						login: 'mira-k',
+						name: 'Mira Kowalczyk',
+						avatarUrl: '/api/avatar?provider=github'
+					},
 					gitlab: null,
 					bitbucket: { login: 'mirak', name: 'Mira K', avatarUrl: '/api/avatar?provider=bitbucket' }
 				}
@@ -39,7 +46,15 @@ async function mockApis(page: Page) {
 					{ date: `${year}-01-02`, repo: 'github:1', count: 6 },
 					{ date: `${year}-01-03`, repo: 'github:1', count: 3 }
 				],
-				repos: [{ key: 'github:1', provider: 'github', name: 'mira-k/kiln-timer', private: false, language: 'Rust' }],
+				repos: [
+					{
+						key: 'github:1',
+						provider: 'github',
+						name: 'mira-k/kiln-timer',
+						private: false,
+						language: 'Rust'
+					}
+				],
 				privateContributions: 41,
 				next: null,
 				progress: { done: 1, total: 1, label: '' }
@@ -55,7 +70,15 @@ async function mockApis(page: Page) {
 		return r.fulfill({
 			json: {
 				days: [{ date: `${year}-01-03`, repo: 'bitbucket:{a}', count: 4 }],
-				repos: [{ key: 'bitbucket:{a}', provider: 'bitbucket', name: 'glazeworks/secret-sauce', private: true, language: 'Go' }],
+				repos: [
+					{
+						key: 'bitbucket:{a}',
+						provider: 'bitbucket',
+						name: 'glazeworks/secret-sauce',
+						private: true,
+						language: 'Go'
+					}
+				],
 				next: null,
 				progress: { done: 1, total: 1, label: '' }
 			}
@@ -77,9 +100,14 @@ test('collects, renders the card and downloads a 1080×1350 JPEG', async ({ page
 		await page.screenshot({ path: `${process.env.WR_SAVE_DIR}/wrapup-page.png` });
 	}
 
-	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download .jpg' }).click()]);
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Download .jpg' }).click()
+	]);
 	expect(download.suggestedFilename()).toBe(`git-yearly-wrap-up-${year}-portrait.jpg`);
-	const path = process.env.WR_SAVE_DIR ? `${process.env.WR_SAVE_DIR}/portrait.jpg` : await download.path();
+	const path = process.env.WR_SAVE_DIR
+		? `${process.env.WR_SAVE_DIR}/portrait.jpg`
+		: await download.path();
 	if (process.env.WR_SAVE_DIR) {
 		await download.saveAs(path);
 	}
@@ -94,8 +122,13 @@ test('landscape export is 1200×675 and private names can be revealed', async ({
 	await page.getByRole('radio', { name: /Landscape/ }).click();
 	await page.getByLabel('Show private repo names').check();
 	await expect(card.getByText('glazeworks/secret-sauce')).toBeVisible();
-	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download .jpg' }).click()]);
-	const path = process.env.WR_SAVE_DIR ? `${process.env.WR_SAVE_DIR}/landscape.jpg` : await download.path();
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Download .jpg' }).click()
+	]);
+	const path = process.env.WR_SAVE_DIR
+		? `${process.env.WR_SAVE_DIR}/landscape.jpg`
+		: await download.path();
 	if (process.env.WR_SAVE_DIR) {
 		await download.saveAs(path);
 	}
@@ -103,16 +136,30 @@ test('landscape export is 1200×675 and private names can be revealed', async ({
 });
 
 test('redirects to the landing page when nothing is connected', async ({ page }) => {
-	await page.route('**/api/me', (r) => r.fulfill({ json: { providers: { github: null, gitlab: null, bitbucket: null } } }));
+	await page.route('**/api/me', (r) =>
+		r.fulfill({ json: { providers: { github: null, gitlab: null, bitbucket: null } } })
+	);
 	await page.goto('/wrapup');
 	await expect(page).toHaveURL(/\/$/);
 });
 
-test('shows an error panel instead of a 0-commit card when every provider fails (#2)', async ({ page }) => {
+test('shows an error panel instead of a 0-commit card when every provider fails (#2)', async ({
+	page
+}) => {
 	await page.route('**/api/me', (r) =>
-		r.fulfill({ json: { providers: { github: { login: 'mira-k', name: 'Mira', avatarUrl: '/api/avatar?provider=github' }, gitlab: null, bitbucket: null } } })
+		r.fulfill({
+			json: {
+				providers: {
+					github: { login: 'mira-k', name: 'Mira', avatarUrl: '/api/avatar?provider=github' },
+					gitlab: null,
+					bitbucket: null
+				}
+			}
+		})
 	);
-	await page.route('**/api/github/collect', (r) => r.fulfill({ status: 401, json: { error: 'reconnect' } }));
+	await page.route('**/api/github/collect', (r) =>
+		r.fulfill({ status: 401, json: { error: 'reconnect' } })
+	);
 	await page.goto('/wrapup');
 	await expect(page.getByText('Nothing to show yet')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Download .jpg' })).toHaveCount(0);
@@ -124,14 +171,20 @@ test('the card only credits providers that loaded (#2)', async ({ page }) => {
 		r.fulfill({
 			json: {
 				providers: {
-					github: { login: 'mira-k', name: 'Mira Kowalczyk', avatarUrl: '/api/avatar?provider=github' },
+					github: {
+						login: 'mira-k',
+						name: 'Mira Kowalczyk',
+						avatarUrl: '/api/avatar?provider=github'
+					},
 					gitlab: { login: 'mira.gl', name: 'Mira', avatarUrl: '/api/avatar?provider=gitlab' },
 					bitbucket: null
 				}
 			}
 		})
 	);
-	await page.route('**/api/gitlab/collect', (r) => r.fulfill({ status: 401, json: { error: 'reconnect' } }));
+	await page.route('**/api/gitlab/collect', (r) =>
+		r.fulfill({ status: 401, json: { error: 'reconnect' } })
+	);
 	await page.goto('/wrapup');
 	const card = page.getByLabel('Your card');
 	await expect(card.getByText('mira-k', { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -147,12 +200,18 @@ test('connecting another provider only collects the new one (#3)', async ({ page
 		}
 	});
 	await page.goto('/wrapup');
-	await expect(page.getByLabel('Your card').getByText('13', { exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByLabel('Your card').getByText('13', { exact: true })).toBeVisible({
+		timeout: 15_000
+	});
 	await page.route('**/api/me', (r) =>
 		r.fulfill({
 			json: {
 				providers: {
-					github: { login: 'mira-k', name: 'Mira Kowalczyk', avatarUrl: '/api/avatar?provider=github' },
+					github: {
+						login: 'mira-k',
+						name: 'Mira Kowalczyk',
+						avatarUrl: '/api/avatar?provider=github'
+					},
 					gitlab: { login: 'mira.gl', name: 'Mira', avatarUrl: '/api/avatar?provider=gitlab' },
 					bitbucket: { login: 'mirak', name: 'Mira K', avatarUrl: '/api/avatar?provider=bitbucket' }
 				}
@@ -160,10 +219,19 @@ test('connecting another provider only collects the new one (#3)', async ({ page
 		})
 	);
 	await page.route('**/api/gitlab/collect', (r) =>
-		r.fulfill({ json: { days: [{ date: `${year}-02-02`, repo: 'gitlab:9', count: 7 }], repos: [], next: null, progress: { done: 1, total: 1, label: '' } } })
+		r.fulfill({
+			json: {
+				days: [{ date: `${year}-02-02`, repo: 'gitlab:9', count: 7 }],
+				repos: [],
+				next: null,
+				progress: { done: 1, total: 1, label: '' }
+			}
+		})
 	);
 	await page.reload();
-	await expect(page.getByLabel('Your card').getByText('20', { exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByLabel('Your card').getByText('20', { exact: true })).toBeVisible({
+		timeout: 15_000
+	});
 	expect(githubCalls).toBe(1);
 });
 

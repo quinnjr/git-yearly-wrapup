@@ -74,8 +74,11 @@ function validCursor(c: Cursor | null): c is Cursor {
 		Array.isArray(c.workspaces) &&
 		c.workspaces.every((w) => typeof w === 'string' && SAFE_SEGMENT.test(w)) &&
 		Array.isArray(c.repos) &&
-		c.repos.every((r) => typeof r?.n === 'string' && typeof r?.u === 'string' && repoPath(r.n) !== null) &&
-		(c.commitsPage === null || (typeof c.commitsPage === 'string' && /^[A-Za-z0-9._%-]+$/.test(c.commitsPage)))
+		c.repos.every(
+			(r) => typeof r?.n === 'string' && typeof r?.u === 'string' && repoPath(r.n) !== null
+		) &&
+		(c.commitsPage === null ||
+			(typeof c.commitsPage === 'string' && /^[A-Za-z0-9._%-]+$/.test(c.commitsPage)))
 	);
 }
 
@@ -91,8 +94,13 @@ function pageToken(next: string | undefined): string | null {
 	}
 }
 
-async function confirmedEmails(ctx: CollectCtx, headers: Record<string, string>): Promise<Set<string>> {
-	const res = await providerJson<Paged<{ email: string; is_confirmed: boolean }>>(await ctx.fetch(`${API}/user/emails?pagelen=100`, { headers }));
+async function confirmedEmails(
+	ctx: CollectCtx,
+	headers: Record<string, string>
+): Promise<Set<string>> {
+	const res = await providerJson<Paged<{ email: string; is_confirmed: boolean }>>(
+		await ctx.fetch(`${API}/user/emails?pagelen=100`, { headers })
+	);
 	return new Set(res.values.filter((e) => e.is_confirmed).map((e) => e.email.toLowerCase()));
 }
 
@@ -101,7 +109,16 @@ export async function collectBitbucket(ctx: CollectCtx): Promise<CollectResponse
 	const decoded = decodeCursor<Cursor>(ctx.cursor);
 	const c: Cursor = validCursor(decoded)
 		? decoded
-		: { phase: 'workspaces', page: 1, workspaces: [], wi: 0, repos: [], ri: 0, commitsPage: null, oldPages: 0 };
+		: {
+				phase: 'workspaces',
+				page: 1,
+				workspaces: [],
+				wi: 0,
+				repos: [],
+				ri: 0,
+				commitsPage: null,
+				oldPages: 0
+			};
 	const yearStart = Date.parse(yearStartIso(ctx.year, ctx.tz));
 	const emails = await confirmedEmails(ctx, headers);
 	const acc = new DayAccumulator();
@@ -140,7 +157,9 @@ export async function collectBitbucket(ctx: CollectCtx): Promise<CollectResponse
 					continue;
 				}
 				const ws = encodeURIComponent(c.workspaces[c.wi]);
-				const res = await fetchOptional<Paged<{ uuid: string; full_name: string; is_private: boolean; language: string }>>(
+				const res = await fetchOptional<
+					Paged<{ uuid: string; full_name: string; is_private: boolean; language: string }>
+				>(
 					ctx.fetch,
 					`${API}/repositories/${ws}?pagelen=100&page=${c.page}&q=${updatedSince}&fields=${REPO_FIELDS}`,
 					headers
@@ -173,7 +192,9 @@ export async function collectBitbucket(ctx: CollectCtx): Promise<CollectResponse
 			const repo = c.repos[c.ri];
 			commitPages++;
 			const pageParam = c.commitsPage ? `&page=${encodeURIComponent(c.commitsPage)}` : '';
-			const res = await fetchOptional<Paged<{ hash: string; date: string; author: { raw: string; user?: { uuid: string } } }>>(
+			const res = await fetchOptional<
+				Paged<{ hash: string; date: string; author: { raw: string; user?: { uuid: string } } }>
+			>(
 				ctx.fetch,
 				`${API}/repositories/${repoPath(repo.n)}/commits?pagelen=100&fields=${COMMIT_FIELDS}${pageParam}`,
 				headers
@@ -184,7 +205,9 @@ export async function collectBitbucket(ctx: CollectCtx): Promise<CollectResponse
 					continue;
 				}
 				anyThisYear = true;
-				const isMine = commit.author?.user?.uuid === ctx.user.id || emails.has(emailFromRaw(commit.author?.raw ?? '') ?? '');
+				const isMine =
+					commit.author?.user?.uuid === ctx.user.id ||
+					emails.has(emailFromRaw(commit.author?.raw ?? '') ?? '');
 				const key = `${repo.u}:${commit.hash}`;
 				if (!isMine || seen.has(key)) {
 					continue;
@@ -222,7 +245,10 @@ export async function collectBitbucket(ctx: CollectCtx): Promise<CollectResponse
 		progress: {
 			done: c.ri,
 			total: c.phase === 'commits' ? c.repos.length : null,
-			label: c.phase === 'commits' ? `Reading commits in ${c.repos.length} repos` : 'Finding your repositories…'
+			label:
+				c.phase === 'commits'
+					? `Reading commits in ${c.repos.length} repos`
+					: 'Finding your repositories…'
 		}
 	};
 }

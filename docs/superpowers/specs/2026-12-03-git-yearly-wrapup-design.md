@@ -81,7 +81,7 @@ The user picked **1**.
 - Each provider's token set `{access, refresh?, expiresAt?, userId, login, avatarUrl}`
   is AES-GCM encrypted with WebCrypto (key derived from `SESSION_SECRET` via HKDF). It's
   stored in its own cookie, `wr_gh` / `wr_gl` / `wr_bb`: `HttpOnly; Secure; SameSite=Lax;
-  Path=/; Max-Age=86400`. A separate cookie per provider keeps each one under 4 KB.
+Path=/; Max-Age=86400`. A separate cookie per provider keeps each one under 4 KB.
 - Refresh: GitLab and Bitbucket access tokens expire after about 2 hours. When a token is
   expired or close to it, the Worker refreshes it with the refresh token and re-sets the
   cookie. GitHub OAuth App tokens don't expire.
@@ -100,9 +100,14 @@ per-provider progress.
 Normalized record, shared across providers:
 
 ```ts
-type DayCount = { date: string /* YYYY-MM-DD local */, repo: RepoRef, count: number };
-type RepoRef = { provider: 'github'|'gitlab'|'bitbucket', id: string, name: string,
-                 private: boolean, language: string | null };
+type DayCount = { date: string /* YYYY-MM-DD local */; repo: RepoRef; count: number };
+type RepoRef = {
+	provider: 'github' | 'gitlab' | 'bitbucket';
+	id: string;
+	name: string;
+	private: boolean;
+	language: string | null;
+};
 ```
 
 The client sends its IANA timezone (`Intl.DateTimeFormat().resolvedOptions().timeZone`)
@@ -126,7 +131,7 @@ that timezone.
   at the profile setting when it is zero. **Timezone:** GitHub returns pre-bucketed days
   with no timestamps, so GitHub days are taken as GitHub reports them and are not
   re-bucketed. This is a known, accepted small misalignment with the other providers.
-- **GitLab:** `POST /api/gitlab/collect?cursor=`. "Commits" means commits *authored* by the
+- **GitLab:** `POST /api/gitlab/collect?cursor=`. "Commits" means commits _authored_ by the
   user, the same meaning as on the other providers. Push events are not counted directly,
   because `push_data.commit_count` includes other people's commits.
   Phase 1 fetches the user's verified emails (`/user/emails` plus the primary email), then
@@ -157,6 +162,7 @@ that timezone.
 ### Stats (pure functions in `src/lib/stats.ts`, unit-tested)
 
 Computed in the browser from the merged `DayCount[]`:
+
 - total commits; per-provider totals; number of repos
 - active days and % of days elapsed
 - longest streak and current streak (consecutive active local days)

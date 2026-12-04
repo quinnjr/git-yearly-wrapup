@@ -39,14 +39,18 @@ describe('getTokens refresh failures (review #8)', () => {
 	it('clears the session when the refresh token is rejected', async () => {
 		const c = jar();
 		await setTokens(c, env, 'gitlab', expiring);
-		const f = (async () => new Response('{"error":"invalid_grant"}', { status: 400 })) as unknown as typeof fetch;
+		const f = (async () =>
+			new Response('{"error":"invalid_grant"}', { status: 400 })) as unknown as typeof fetch;
 		expect(await getTokens(c, env, 'gitlab', f)).toBeNull();
 		expect(c.store.has('wr_gl')).toBe(false);
 	});
 	it('stores the rotated refresh token on success', async () => {
 		const c = jar();
 		await setTokens(c, env, 'gitlab', expiring);
-		const f = (async () => new Response(JSON.stringify({ access_token: 'new', refresh_token: 'r2', expires_in: 7200 }))) as unknown as typeof fetch;
+		const f = (async () =>
+			new Response(
+				JSON.stringify({ access_token: 'new', refresh_token: 'r2', expires_in: 7200 })
+			)) as unknown as typeof fetch;
 		const set = await getTokens(c, env, 'gitlab', f);
 		expect(set).toMatchObject({ access: 'new', refresh: 'r2' });
 	});

@@ -52,6 +52,8 @@ jobs:
       # worker-configuration.d.ts is gitignored; generate it before anything checks it.
       - run: pnpm gen
 
+      - run: pnpm lint
+
       - run: pnpm check
 
       - run: pnpm test

@@ -25,7 +25,10 @@ export function withSecurityHeaders(res: Response): Response {
 	};
 	try {
 		set('X-Frame-Options', 'DENY');
-		set('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
+		set(
+			'Content-Security-Policy',
+			"frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		);
 		set('X-Content-Type-Options', 'nosniff');
 		set('Referrer-Policy', 'strict-origin-when-cross-origin');
 		return res;

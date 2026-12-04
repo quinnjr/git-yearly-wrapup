@@ -5,7 +5,12 @@ import { ProviderError, providerJson } from '../budget';
 import type { CollectCtx } from './ctx';
 
 interface GhRepoContribution {
-	repository: null | { databaseId: number; nameWithOwner: string; isPrivate: boolean; primaryLanguage: { name: string } | null };
+	repository: null | {
+		databaseId: number;
+		nameWithOwner: string;
+		isPrivate: boolean;
+		primaryLanguage: { name: string } | null;
+	};
 	contributions: { nodes: { occurredAt: string; commitCount: number }[] };
 }
 
@@ -56,7 +61,11 @@ export function githubQuery(ranges: Range[]): string {
 	return `query { viewer { ${blocks.join('\n    ')} } }`;
 }
 
-export function normalizeGithub(json: GhResponse): { days: DayCount[]; repos: RepoRef[]; privateContributions: number } {
+export function normalizeGithub(json: GhResponse): {
+	days: DayCount[];
+	repos: RepoRef[];
+	privateContributions: number;
+} {
 	if (!json.data?.viewer) {
 		throw new ProviderError(502);
 	}
@@ -99,5 +108,9 @@ export async function collectGithub(ctx: CollectCtx): Promise<CollectResponse> {
 		body: JSON.stringify({ query: githubQuery(githubQuarters(ctx.year, ctx.tz, ctx.now)) })
 	});
 	const r = normalizeGithub(await providerJson<GhResponse>(res));
-	return { ...r, next: null, progress: { done: 1, total: 1, label: `${r.repos.length} public repos` } };
+	return {
+		...r,
+		next: null,
+		progress: { done: 1, total: 1, label: `${r.repos.length} public repos` }
+	};
 }

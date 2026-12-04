@@ -18,7 +18,12 @@ describe('collectAll', () => {
 			}
 			return resp(page(1, null));
 		}) as unknown as typeof fetch;
-		const state = await collectAll(['github', 'gitlab'], { tz: 'UTC', fetch: f, onUpdate: () => {}, sleep: async () => {} });
+		const state = await collectAll(['github', 'gitlab'], {
+			tz: 'UTC',
+			fetch: f,
+			onUpdate: () => {},
+			sleep: async () => {}
+		});
 		expect(state.github!.status).toBe('done');
 		expect(state.github!.days).toHaveLength(1);
 		expect(state.gitlab!.status).toBe('reconnect');
@@ -61,7 +66,12 @@ describe('collectAll', () => {
 			calls++;
 			return resp({ error: 'upstream' }, 502);
 		}) as unknown as typeof fetch;
-		const state = await collectAll(['github'], { tz: 'UTC', fetch: f, onUpdate: () => {}, sleep: async () => {} });
+		const state = await collectAll(['github'], {
+			tz: 'UTC',
+			fetch: f,
+			onUpdate: () => {},
+			sleep: async () => {}
+		});
 		expect(calls).toBe(3);
 		expect(state.github!.status).toBe('error');
 	});
@@ -78,7 +88,12 @@ describe('collectAll', () => {
 			n++;
 			return resp(page(1, n < 3 ? 'c' + n : null));
 		}) as unknown as typeof fetch;
-		await collectAll(['github'], { tz: 'UTC', fetch: f, onUpdate: () => {}, sleep: async () => {} });
+		await collectAll(['github'], {
+			tz: 'UTC',
+			fetch: f,
+			onUpdate: () => {},
+			sleep: async () => {}
+		});
 		expect(maxInFlight).toBe(1);
 	});
 });
@@ -86,8 +101,20 @@ describe('collectAll', () => {
 describe('cache', () => {
 	it('round-trips via a Storage-like object keyed by year', () => {
 		const m = new Map<string, string>();
-		const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
-		saveCache(storage, 2026, { github: { status: 'done', progress: { done: 1, total: 1, label: '' }, days: [], repos: [], privateContributions: 2 } });
+		const storage = {
+			getItem: (k: string) => m.get(k) ?? null,
+			setItem: (k: string, v: string) => void m.set(k, v),
+			removeItem: (k: string) => void m.delete(k)
+		};
+		saveCache(storage, 2026, {
+			github: {
+				status: 'done',
+				progress: { done: 1, total: 1, label: '' },
+				days: [],
+				repos: [],
+				privateContributions: 2
+			}
+		});
 		expect(loadCache(storage, 2026)?.github?.privateContributions).toBe(2);
 		expect(loadCache(storage, 2025)).toBeNull();
 		expect([...m.keys()]).toEqual(['wr_cache_2026']);
@@ -102,21 +129,49 @@ describe('review fixes', () => {
 			return resp(calls === 1 ? { ...page(1, 'c1'), retryAfter: 4 } : page(2, null));
 		}) as unknown as typeof fetch;
 		const slept: number[] = [];
-		const state = await collectAll(['gitlab'], { tz: 'UTC', fetch: f, onUpdate: () => {}, sleep: async (ms) => void slept.push(ms) });
+		const state = await collectAll(['gitlab'], {
+			tz: 'UTC',
+			fetch: f,
+			onUpdate: () => {},
+			sleep: async (ms) => void slept.push(ms)
+		});
 		expect(slept).toEqual([4000]);
 		expect(state.gitlab!.days.reduce((t, d) => t + d.count, 0)).toBe(3);
 	});
 
 	it('only collects providers that are not already done in the cache (#3)', () => {
-		const done = { status: 'done' as const, progress: { done: 1, total: 1, label: '' }, days: [], repos: [], privateContributions: 0 };
-		expect(providersToCollect(['github', 'gitlab', 'bitbucket'], { bitbucket: done, gitlab: { ...done, status: 'error' } })).toEqual(['github', 'gitlab']);
+		const done = {
+			status: 'done' as const,
+			progress: { done: 1, total: 1, label: '' },
+			days: [],
+			repos: [],
+			privateContributions: 0
+		};
+		expect(
+			providersToCollect(['github', 'gitlab', 'bitbucket'], {
+				bitbucket: done,
+				gitlab: { ...done, status: 'error' }
+			})
+		).toEqual(['github', 'gitlab']);
 		expect(providersToCollect(['github'], null)).toEqual(['github']);
 	});
 
 	it('seeds already-done providers into the returned state (#3)', async () => {
-		const done = { status: 'done' as const, progress: { done: 1, total: 1, label: '' }, days: [{ date: '2026-01-01', repo: 'bitbucket:x', count: 5 }], repos: [], privateContributions: 0 };
+		const done = {
+			status: 'done' as const,
+			progress: { done: 1, total: 1, label: '' },
+			days: [{ date: '2026-01-01', repo: 'bitbucket:x', count: 5 }],
+			repos: [],
+			privateContributions: 0
+		};
 		const f = (async () => resp(page(1, null))) as unknown as typeof fetch;
-		const state = await collectAll(['github'], { tz: 'UTC', fetch: f, onUpdate: () => {}, sleep: async () => {}, initial: { bitbucket: done } });
+		const state = await collectAll(['github'], {
+			tz: 'UTC',
+			fetch: f,
+			onUpdate: () => {},
+			sleep: async () => {},
+			initial: { bitbucket: done }
+		});
 		expect(state.bitbucket!.days[0].count).toBe(5);
 		expect(state.github!.status).toBe('done');
 	});

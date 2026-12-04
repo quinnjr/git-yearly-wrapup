@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { isProvider } from '#lib/types.ts';
 import { clearTokens } from '#lib/server/session.ts';
 
-export const POST: RequestHandler = async ({ params, cookies }) => {
+export const POST: RequestHandler = ({ params, cookies }) => {
 	if (!isProvider(params.provider)) {
 		error(404, 'Unknown provider');
 	}
