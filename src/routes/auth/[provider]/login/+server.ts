@@ -26,6 +26,7 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 			challenge: await pkceChallenge(verifier),
 			redirectUri: `${url.origin}/auth/${p}/callback`,
 			clientId: id
-		})
+		}),
+		{ external: ['https://github.com', 'https://gitlab.com', 'https://bitbucket.org'] }
 	);
 };
