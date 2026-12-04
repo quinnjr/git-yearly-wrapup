@@ -9,9 +9,15 @@ describe('avatarResponse (#13)', () => {
 		expect(res?.headers.get('Content-Security-Policy')).toBe("default-src 'none'");
 	});
 	it('rejects SVG and non-images', () => {
-		expect(avatarResponse(new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }))).toBeNull();
-		expect(avatarResponse(new Response('x', { headers: { 'Content-Type': 'text/html' } }))).toBeNull();
-		expect(avatarResponse(new Response('x', { status: 404, headers: { 'Content-Type': 'image/png' } }))).toBeNull();
+		expect(
+			avatarResponse(new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }))
+		).toBeNull();
+		expect(
+			avatarResponse(new Response('x', { headers: { 'Content-Type': 'text/html' } }))
+		).toBeNull();
+		expect(
+			avatarResponse(new Response('x', { status: 404, headers: { 'Content-Type': 'image/png' } }))
+		).toBeNull();
 	});
 });
 

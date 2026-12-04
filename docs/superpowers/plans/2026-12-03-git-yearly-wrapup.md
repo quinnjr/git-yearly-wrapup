@@ -64,6 +64,7 @@ tests/fixtures/*.json, src/**/*.test.ts
 ### Task 2: Sessions, crypto, OAuth routes
 
 **Interfaces:**
+
 - `seal(data: unknown, secret: string): Promise<string>`; `unseal<T>(token: string, secret: string): Promise<T | null>`. AES-GCM with an HKDF-derived key; base64url `iv.ciphertext`.
 - `type TokenSet = { access: string; refresh?: string; expiresAt?: number; user: { id: string; login: string; name: string; avatarUrl: string; emails?: string[] } }`
 - `PROVIDERS: Record<Provider, OAuthConfig>`; `authorizeUrl(p, {state, challenge, redirectUri, clientId})`; `exchangeCode(p, code, verifier, env, fetch): Promise<TokenSet>`; `refreshToken(p, set, env, fetch): Promise<TokenSet>`; `fetchUser(p, access, fetch)`.
@@ -77,6 +78,7 @@ tests/fixtures/*.json, src/**/*.test.ts
 ### Task 3: Types, time, budget
 
 **Interfaces:**
+
 - `types.ts`: `Provider`; `RepoRef { key: string /* "<p>:<id>" */; provider; name; private: boolean; language: string | null }`; `DayCount { date: string; repo: string /* RepoRef.key */; count: number }`; `CollectResponse { days: DayCount[]; repos: RepoRef[]; privateContributions?: number; next: string | null; progress: { done: number; total: number | null; label: string } }`.
 - `time.ts`: `localDate(iso: string, tz: string): string` (YYYY-MM-DD); `yearStartIso(year: number, tz: string): string` (UTC instant of Jan 1 00:00 in tz); `isInYear(date: string, year: number): boolean`.
 - `budget.ts`: `budgetFetch(f: typeof fetch, max = 40) => { fetch; remaining(): number }`, which throws `BudgetExceeded` past `max`. `class ProviderError { status: 401 | 429 | 502; retryAfter?: number }`. `providerJson<T>(res): Promise<T>` maps 401/403 → 401 and 429 → 429 with retryAfter from the `Retry-After` header (default 60).
@@ -94,6 +96,7 @@ tests/fixtures/*.json, src/**/*.test.ts
 ### Task 5: GitLab and Bitbucket collectors
 
 **Interfaces:** `collectGitlab(ctx)` and `collectBitbucket(ctx)`, both `Promise<CollectResponse>`. The cursor is base64url JSON `{ phase, … }`. Each call stops issuing new work when `remaining() < 3` and returns `next`.
+
 - [ ] GitLab tests (mocked fetch): project discovery dedupes project IDs from events; commits by other authors are excluded; duplicate SHAs (with `all=true`) count once; a 2-call run resumes correctly from the cursor.
 - [ ] Bitbucket tests: author matched by uuid **or** email in `author.raw`; stops after 2 consecutive full pages with nothing ≥ Jan 1; a page mixing old and new dates keeps paging; workspaces → repos phase.
 - [ ] Implement per spec. Commit.
@@ -101,12 +104,14 @@ tests/fixtures/*.json, src/**/*.test.ts
 ### Task 6: Stats
 
 **Interfaces:** `computeStats(days: DayCount[], repos: RepoRef[], opts: { year: number; today: string /* YYYY-MM-DD */; privateContributions: number }): Stats`, where `Stats = { total; byProvider: Record<Provider, number>; repoCount; activeDays; elapsedDays; activePct; longestStreak; currentStreak; busiestDay: { date; count } | null; busiestMonth: { month: number; count } | null; busiestWeekday: { weekday: number; count } | null; topRepos: { repo: RepoRef; count }[] /* max 5 */; languages: { name; count; pct }[] /* top 5 + Other */; heatmap: number[] /* index 0 = Jan 1, length = days in year */; persona: { title; blurb }; privateContributions }`.
+
 - [ ] Tests: empty input (Review Focus #1); streaks across a month boundary; current streak counts if today **or** yesterday is active; same day across providers sums; persona rules are deterministic.
 - [ ] Implement. Commit.
 
 ### Task 7: Client orchestrator
 
 **Interfaces:** `collectAll(providers: Provider[], opts: { tz; fetch?; onUpdate(state: CollectState): void; sleep?(ms) }): Promise<CollectState>`, where `CollectState = { [p]: { status: 'idle'|'loading'|'waiting'|'done'|'reconnect'|'error'; progress; waitUntil?: number; days; repos; privateContributions } }`. Providers run in parallel with each other, with requests serialized within each provider. Caches the result to `sessionStorage` key `wr_cache_<year>`.
+
 - [ ] Tests: Review Focus #2 and #3 with a mocked fetch and fake sleep.
 - [ ] Implement. Commit.
 

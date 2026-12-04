@@ -14,7 +14,13 @@ describe('normalizeGithub', () => {
 	});
 	it('dedupes repos across quarters', () => {
 		expect(r.repos).toEqual([
-			{ key: 'github:11', provider: 'github', name: 'octo/alpha', private: false, language: 'Rust' },
+			{
+				key: 'github:11',
+				provider: 'github',
+				name: 'octo/alpha',
+				private: false,
+				language: 'Rust'
+			},
 			{ key: 'github:22', provider: 'github', name: 'octo/beta', private: false, language: null }
 		]);
 	});
@@ -45,7 +51,16 @@ describe('collectGithub', () => {
 			expect(JSON.parse(String(init.body)).query).toContain('q0: contributionsCollection');
 			return new Response(JSON.stringify(fixture));
 		}) as unknown as typeof fetch;
-		const res = await collectGithub({ token: 't', user: { id: '1', login: 'o', name: 'O', avatarUrl: '' }, tz: 'UTC', year: 2026, now: new Date('2026-08-15T12:00:00Z'), cursor: null, fetch: f, remaining: () => 40 });
+		const res = await collectGithub({
+			token: 't',
+			user: { id: '1', login: 'o', name: 'O', avatarUrl: '' },
+			tz: 'UTC',
+			year: 2026,
+			now: new Date('2026-08-15T12:00:00Z'),
+			cursor: null,
+			fetch: f,
+			remaining: () => 40
+		});
 		expect(calls).toEqual(['https://api.github.com/graphql']);
 		expect(res.next).toBeNull();
 		expect(res.privateContributions).toBe(4);
@@ -63,8 +78,19 @@ describe('normalizeGithub partial data (review #12)', () => {
 						totalCommitContributions: 1,
 						restrictedContributionsCount: 0,
 						commitContributionsByRepository: [
-							{ repository: null, contributions: { nodes: [{ occurredAt: '2026-01-02T00:00:00Z', commitCount: 9 }] } },
-							{ repository: { databaseId: 5, nameWithOwner: 'a/b', isPrivate: false, primaryLanguage: null }, contributions: { nodes: [{ occurredAt: '2026-01-03T00:00:00Z', commitCount: 1 }] } }
+							{
+								repository: null,
+								contributions: { nodes: [{ occurredAt: '2026-01-02T00:00:00Z', commitCount: 9 }] }
+							},
+							{
+								repository: {
+									databaseId: 5,
+									nameWithOwner: 'a/b',
+									isPrivate: false,
+									primaryLanguage: null
+								},
+								contributions: { nodes: [{ occurredAt: '2026-01-03T00:00:00Z', commitCount: 1 }] }
+							}
 						]
 					}
 				}

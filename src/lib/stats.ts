@@ -57,10 +57,16 @@ function pickPersona(s: Omit<Stats, 'persona'>): Persona {
 		return { title: 'Weekend Warrior', blurb: 'Saturdays are for shipping.' };
 	}
 	if (s.longestStreak >= 30) {
-		return { title: 'Streak Machine', blurb: `${s.longestStreak} days without breaking the chain.` };
+		return {
+			title: 'Streak Machine',
+			blurb: `${s.longestStreak} days without breaking the chain.`
+		};
 	}
 	if (s.busiestDay && s.busiestDay.count >= 50) {
-		return { title: 'Big Bang Committer', blurb: `${s.busiestDay.count} commits in a single day. Wow.` };
+		return {
+			title: 'Big Bang Committer',
+			blurb: `${s.busiestDay.count} commits in a single day. Wow.`
+		};
 	}
 	if (named >= 5) {
 		return { title: 'Polyglot', blurb: `Fluent in ${named}+ languages.` };
@@ -135,7 +141,9 @@ export function computeStats(days: DayCount[], repos: RepoRef[], opts: StatsOpti
 		.sort((a, b) => b.count - a.count || a.repo.name.localeCompare(b.repo.name))
 		.slice(0, 5);
 
-	const named = [...perLanguage].filter(([n]) => n !== 'Other').sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+	const named = [...perLanguage]
+		.filter(([n]) => n !== 'Other')
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 	const other = (perLanguage.get('Other') ?? 0) + named.slice(5).reduce((t, [, c]) => t + c, 0);
 	const langRows = named.slice(0, 5).map(([name, count]) => ({ name, count }));
 	if (other > 0) {
@@ -155,7 +163,10 @@ export function computeStats(days: DayCount[], repos: RepoRef[], opts: StatsOpti
 		activePct: elapsedDays ? Math.round((activeDays / elapsedDays) * 1000) / 10 : 0,
 		longestStreak,
 		currentStreak,
-		busiestDay: busiestIdx >= 0 ? { date: dateFromDayOfYear(year, busiestIdx), count: heatmap[busiestIdx] } : null,
+		busiestDay:
+			busiestIdx >= 0
+				? { date: dateFromDayOfYear(year, busiestIdx), count: heatmap[busiestIdx] }
+				: null,
 		busiestMonth: month >= 0 ? { month: month + 1, count: monthTotals[month] } : null,
 		busiestWeekday: weekday >= 0 ? { weekday, count: weekdayTotals[weekday] } : null,
 		weekdayTotals,
@@ -169,5 +180,11 @@ export function computeStats(days: DayCount[], repos: RepoRef[], opts: StatsOpti
 }
 
 function unknownRepo(key: string): RepoRef {
-	return { key, provider: key.split(':')[0] as Provider, name: key, private: false, language: null };
+	return {
+		key,
+		provider: key.split(':')[0] as Provider,
+		name: key,
+		private: false,
+		language: null
+	};
 }

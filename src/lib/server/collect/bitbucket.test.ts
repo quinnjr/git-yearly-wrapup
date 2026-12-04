@@ -12,14 +12,22 @@ const commit = (hash: string, date: string, author: { uuid?: string; raw: string
 	date,
 	author: { raw: author.raw, ...(author.uuid ? { user: { uuid: author.uuid } } : {}) }
 });
-const mine = (hash: string, date: string) => commit(hash, date, { uuid: '{me-uuid}', raw: 'Dev <dev@x.io>' });
-const old = (hash: string) => commit(hash, '2025-06-01T00:00:00+00:00', { uuid: '{me-uuid}', raw: 'Dev <dev@x.io>' });
+const mine = (hash: string, date: string) =>
+	commit(hash, date, { uuid: '{me-uuid}', raw: 'Dev <dev@x.io>' });
+const old = (hash: string) =>
+	commit(hash, '2025-06-01T00:00:00+00:00', { uuid: '{me-uuid}', raw: 'Dev <dev@x.io>' });
 
 function bitbucketApi(commitPages: Record<string, unknown[][]>) {
 	return routeFetch((u) => {
 		const p = u.pathname.replace('/2.0', '');
 		if (p === '/user/emails') {
-			return { values: [{ email: 'dev@x.io', is_confirmed: true }, { email: 'alt@x.io', is_confirmed: true }, { email: 'nope@x.io', is_confirmed: false }] };
+			return {
+				values: [
+					{ email: 'dev@x.io', is_confirmed: true },
+					{ email: 'alt@x.io', is_confirmed: true },
+					{ email: 'nope@x.io', is_confirmed: false }
+				]
+			};
 		}
 		if (p === '/user/workspaces') {
 			return { values: [{ workspace: { slug: 'ws1' } }] };
@@ -51,7 +59,16 @@ async function runAll(f: typeof fetch, max = 40): Promise<CollectResponse[]> {
 	let cursor: string | null = null;
 	for (let i = 0; i < 50; i++) {
 		const b = budgetFetch(f, max);
-		const r = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor, fetch: b.fetch, remaining: b.remaining });
+		const r = await collectBitbucket({
+			token: 't',
+			user,
+			tz: 'UTC',
+			year: 2026,
+			now,
+			cursor,
+			fetch: b.fetch,
+			remaining: b.remaining
+		});
 		out.push(r);
 		cursor = r.next;
 		if (!cursor) {
@@ -64,12 +81,14 @@ async function runAll(f: typeof fetch, max = 40): Promise<CollectResponse[]> {
 describe('collectBitbucket', () => {
 	it('walks workspaces → repos and matches author by uuid or confirmed email', async () => {
 		const api = bitbucketApi({
-			one: [[
-				mine('a', '2026-02-01T10:00:00+00:00'),
-				commit('b', '2026-02-01T11:00:00+00:00', { raw: 'Dev Laptop <alt@x.io>' }),
-				commit('c', '2026-02-01T12:00:00+00:00', { raw: 'Other <nope@x.io>' }),
-				commit('d', '2026-02-01T12:00:00+00:00', { uuid: '{other}', raw: 'Other <o@x.io>' })
-			]],
+			one: [
+				[
+					mine('a', '2026-02-01T10:00:00+00:00'),
+					commit('b', '2026-02-01T11:00:00+00:00', { raw: 'Dev Laptop <alt@x.io>' }),
+					commit('c', '2026-02-01T12:00:00+00:00', { raw: 'Other <nope@x.io>' }),
+					commit('d', '2026-02-01T12:00:00+00:00', { uuid: '{other}', raw: 'Other <o@x.io>' })
+				]
+			],
 			two: [[mine('e', '2026-04-04T09:00:00+00:00')]]
 		});
 		const all = await runAll(api.fetch);
@@ -78,13 +97,26 @@ describe('collectBitbucket', () => {
 			{ date: '2026-04-04', repo: 'bitbucket:{r2}', count: 1 }
 		]);
 		expect(all.flatMap((r) => r.repos)).toEqual([
-			{ key: 'bitbucket:{r1}', provider: 'bitbucket', name: 'ws1/one', private: true, language: 'Go' },
-			{ key: 'bitbucket:{r2}', provider: 'bitbucket', name: 'ws1/two', private: false, language: null }
+			{
+				key: 'bitbucket:{r1}',
+				provider: 'bitbucket',
+				name: 'ws1/one',
+				private: true,
+				language: 'Go'
+			},
+			{
+				key: 'bitbucket:{r2}',
+				provider: 'bitbucket',
+				name: 'ws1/two',
+				private: false,
+				language: null
+			}
 		]);
 	});
 
 	it('keeps paging past a mixed page and stops after two consecutive pages with nothing this year', async () => {
-		const full = (n: number, f: (i: number) => unknown) => Array.from({ length: n }, (_, i) => f(i));
+		const full = (n: number, f: (i: number) => unknown) =>
+			Array.from({ length: n }, (_, i) => f(i));
 		const api = bitbucketApi({
 			one: [
 				[mine('a', '2026-01-05T00:00:00+00:00'), old('o1')],
@@ -102,7 +134,9 @@ describe('collectBitbucket', () => {
 	});
 
 	it('never puts a URL in the cursor', async () => {
-		const api = bitbucketApi({ one: [[mine('a', '2026-01-05T00:00:00+00:00')], [mine('b', '2026-01-06T00:00:00+00:00')]] });
+		const api = bitbucketApi({
+			one: [[mine('a', '2026-01-05T00:00:00+00:00')], [mine('b', '2026-01-06T00:00:00+00:00')]]
+		});
 		const all = await runAll(api.fetch, 4);
 		for (const r of all) {
 			if (r.next) {
@@ -122,11 +156,17 @@ describe('collectBitbucket review fixes', () => {
 		const q = new URL('https://x' + repoList).searchParams;
 		expect(q.get('q')).toBe('updated_on>=2026-01-01T00:00:00.000Z');
 		expect(q.get('fields')).toContain('values.full_name');
-		expect(new URL('https://x' + commits).searchParams.get('fields')).toBe('next,values.hash,values.date,values.author.raw,values.author.user.uuid');
+		expect(new URL('https://x' + commits).searchParams.get('fields')).toBe(
+			'next,values.hash,values.date,values.author.raw,values.author.user.uuid'
+		);
 	});
 
 	it('returns finished work with retryAfter when rate limited mid-request, then resumes (#10)', async () => {
-		const pages = [[mine('a', '2026-01-05T00:00:00+00:00')], [mine('b', '2026-01-06T00:00:00+00:00')], [mine('c', '2026-01-07T00:00:00+00:00')]];
+		const pages = [
+			[mine('a', '2026-01-05T00:00:00+00:00')],
+			[mine('b', '2026-01-06T00:00:00+00:00')],
+			[mine('c', '2026-01-07T00:00:00+00:00')]
+		];
 		const api = bitbucketApi({ one: pages });
 		let limited = false;
 		const f = (async (input: string) => {
@@ -137,20 +177,58 @@ describe('collectBitbucket review fixes', () => {
 			return api.fetch(input);
 		}) as unknown as typeof fetch;
 		const b = budgetFetch(f, 40);
-		const first = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: null, fetch: b.fetch, remaining: b.remaining });
+		const first = await collectBitbucket({
+			token: 't',
+			user,
+			tz: 'UTC',
+			year: 2026,
+			now,
+			cursor: null,
+			fetch: b.fetch,
+			remaining: b.remaining
+		});
 		expect(first.retryAfter).toBe(12);
 		expect(first.next).not.toBeNull();
 		expect(first.days.reduce((s, d) => s + d.count, 0)).toBe(2);
 		const b2 = budgetFetch(f, 40);
-		const second = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: first.next, fetch: b2.fetch, remaining: b2.remaining });
+		const second = await collectBitbucket({
+			token: 't',
+			user,
+			tz: 'UTC',
+			year: 2026,
+			now,
+			cursor: first.next,
+			fetch: b2.fetch,
+			remaining: b2.remaining
+		});
 		expect(second.days.reduce((s, d) => s + d.count, 0)).toBe(1);
 	});
 
 	it('rejects a tampered cursor with dot-only path segments (#11)', async () => {
-		const evil = btoa(JSON.stringify({ phase: 'commits', page: 1, workspaces: [], wi: 0, repos: [{ n: '../..', u: 'x' }], ri: 0, commitsPage: null, oldPages: 0 }));
+		const evil = btoa(
+			JSON.stringify({
+				phase: 'commits',
+				page: 1,
+				workspaces: [],
+				wi: 0,
+				repos: [{ n: '../..', u: 'x' }],
+				ri: 0,
+				commitsPage: null,
+				oldPages: 0
+			})
+		);
 		const api = bitbucketApi({});
 		const b = budgetFetch(api.fetch, 40);
-		await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: evil, fetch: b.fetch, remaining: b.remaining });
+		await collectBitbucket({
+			token: 't',
+			user,
+			tz: 'UTC',
+			year: 2026,
+			now,
+			cursor: evil,
+			fetch: b.fetch,
+			remaining: b.remaining
+		});
 		expect(api.calls.some((c) => c.includes('..'))).toBe(false);
 		expect(api.calls.some((c) => c.startsWith('/2.0/user/workspaces'))).toBe(true);
 	});
@@ -158,10 +236,21 @@ describe('collectBitbucket review fixes', () => {
 
 describe('collectBitbucket CPU cap (review #1)', () => {
 	it('parses at most 12 commit pages per request', async () => {
-		const pages = Array.from({ length: 30 }, (_, i) => [mine(`c${i}`, '2026-02-01T10:00:00+00:00')]);
+		const pages = Array.from({ length: 30 }, (_, i) => [
+			mine(`c${i}`, '2026-02-01T10:00:00+00:00')
+		]);
 		const api = bitbucketApi({ one: pages });
 		const b = budgetFetch(api.fetch, 40);
-		const r = await collectBitbucket({ token: 't', user, tz: 'UTC', year: 2026, now, cursor: null, fetch: b.fetch, remaining: b.remaining });
+		const r = await collectBitbucket({
+			token: 't',
+			user,
+			tz: 'UTC',
+			year: 2026,
+			now,
+			cursor: null,
+			fetch: b.fetch,
+			remaining: b.remaining
+		});
 		expect(api.calls.filter((x) => x.includes('/commits')).length).toBeLessThanOrEqual(12);
 		expect(r.next).not.toBeNull();
 	});

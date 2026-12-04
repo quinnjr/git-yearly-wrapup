@@ -4,7 +4,10 @@ import { heatmapWeeks, repoLabel, shortDate, compact, heatLevel } from './format
 describe('heatmapWeeks', () => {
 	it('lays the year out in Sunday-first week columns with leading padding', () => {
 		// 2026-01-01 is a Thursday (weekday 4)
-		const weeks = heatmapWeeks(2026, new Array(365).fill(0).map((_, i) => i));
+		const weeks = heatmapWeeks(
+			2026,
+			new Array(365).fill(0).map((_, i) => i)
+		);
 		expect(weeks[0].slice(0, 4)).toEqual([null, null, null, null]);
 		expect(weeks[0][4]).toEqual({ index: 0, count: 0 });
 		expect(weeks).toHaveLength(53);
@@ -13,7 +16,13 @@ describe('heatmapWeeks', () => {
 });
 
 describe('repoLabel', () => {
-	const r = { key: 'gitlab:1', provider: 'gitlab' as const, name: 'grp/secret', private: true, language: null };
+	const r = {
+		key: 'gitlab:1',
+		provider: 'gitlab' as const,
+		name: 'grp/secret',
+		private: true,
+		language: null
+	};
 	it('hides private repo names unless allowed', () => {
 		expect(repoLabel(r, false)).toBe('Private repo');
 		expect(repoLabel(r, true)).toBe('grp/secret');

@@ -104,7 +104,12 @@ interface RawToken {
 	error?: string;
 }
 
-async function tokenRequest(p: Provider, params: Record<string, string>, env: OAuthEnv, f: typeof fetch): Promise<RawToken> {
+async function tokenRequest(
+	p: Provider,
+	params: Record<string, string>,
+	env: OAuthEnv,
+	f: typeof fetch
+): Promise<RawToken> {
 	const { id, secret } = clientCredentials(p, env);
 	const headers: Record<string, string> = {
 		Accept: 'application/json',
@@ -157,34 +162,67 @@ export async function exchangeCode(
 	return toTokenSet(raw, user, Date.now());
 }
 
-export async function refreshToken(p: Provider, set: TokenSet, env: OAuthEnv, f: typeof fetch): Promise<TokenSet> {
+export async function refreshToken(
+	p: Provider,
+	set: TokenSet,
+	env: OAuthEnv,
+	f: typeof fetch
+): Promise<TokenSet> {
 	if (!set.refresh) {
 		return set;
 	}
-	const raw = await tokenRequest(p, { grant_type: 'refresh_token', refresh_token: set.refresh }, env, f);
+	const raw = await tokenRequest(
+		p,
+		{ grant_type: 'refresh_token', refresh_token: set.refresh },
+		env,
+		f
+	);
 	return toTokenSet({ refresh_token: set.refresh, ...raw }, set.user, Date.now());
 }
 
 export function authHeaders(access: string): Record<string, string> {
-	return { Authorization: `Bearer ${access}`, Accept: 'application/json', 'User-Agent': USER_AGENT };
+	return {
+		Authorization: `Bearer ${access}`,
+		Accept: 'application/json',
+		'User-Agent': USER_AGENT
+	};
 }
 
 export async function fetchUser(p: Provider, access: string, f: typeof fetch): Promise<TokenUser> {
 	const headers = authHeaders(access);
 	if (p === 'github') {
-		const u = await providerJson<{ id: number; login: string; name: string | null; avatar_url: string }>(
-			await f('https://api.github.com/user', { headers })
-		);
+		const u = await providerJson<{
+			id: number;
+			login: string;
+			name: string | null;
+			avatar_url: string;
+		}>(await f('https://api.github.com/user', { headers }));
 		return { id: String(u.id), login: u.login, name: u.name ?? u.login, avatarUrl: u.avatar_url };
 	}
 	if (p === 'gitlab') {
-		const u = await providerJson<{ id: number; username: string; name: string; avatar_url: string | null }>(
-			await f('https://gitlab.com/api/v4/user', { headers })
-		);
-		return { id: String(u.id), login: u.username, name: u.name || u.username, avatarUrl: u.avatar_url ?? '' };
+		const u = await providerJson<{
+			id: number;
+			username: string;
+			name: string;
+			avatar_url: string | null;
+		}>(await f('https://gitlab.com/api/v4/user', { headers }));
+		return {
+			id: String(u.id),
+			login: u.username,
+			name: u.name || u.username,
+			avatarUrl: u.avatar_url ?? ''
+		};
 	}
-	const u = await providerJson<{ uuid: string; username: string; display_name: string; links: { avatar: { href: string } } }>(
-		await f('https://api.bitbucket.org/2.0/user', { headers })
-	);
-	return { id: u.uuid, login: u.username, name: u.display_name || u.username, avatarUrl: u.links?.avatar?.href ?? '' };
+	const u = await providerJson<{
+		uuid: string;
+		username: string;
+		display_name: string;
+		links: { avatar: { href: string } };
+	}>(await f('https://api.bitbucket.org/2.0/user', { headers }));
+	return {
+		id: u.uuid,
+		login: u.username,
+		name: u.display_name || u.username,
+		avatarUrl: u.links?.avatar?.href ?? ''
+	};
 }

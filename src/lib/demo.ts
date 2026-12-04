@@ -3,14 +3,53 @@ import { dateFromDayOfYear, daysInYear } from './time';
 import type { CardUser } from './card';
 
 /** Deterministic sample data for the landing page preview. */
-export function demoData(year: number, todayIndex: number): { days: DayCount[]; repos: RepoRef[]; user: CardUser } {
+export function demoData(
+	year: number,
+	todayIndex: number
+): { days: DayCount[]; repos: RepoRef[]; user: CardUser } {
 	const repos: RepoRef[] = [
-		{ key: 'github:1', provider: 'github', name: 'tidewater/sonar-sim', private: false, language: 'Rust' },
-		{ key: 'gitlab:2', provider: 'gitlab', name: 'harbor-ops/ferry-schedules', private: true, language: 'TypeScript' },
-		{ key: 'github:3', provider: 'github', name: 'okonkwo-a/dotfiles', private: false, language: 'Shell' },
-		{ key: 'bitbucket:4', provider: 'bitbucket', name: 'lumen-labs/tilemap-editor', private: false, language: 'Go' },
-		{ key: 'github:5', provider: 'github', name: 'tidewater/buoy-firmware', private: false, language: 'C' },
-		{ key: 'gitlab:6', provider: 'gitlab', name: 'harbor-ops/manifest-api', private: true, language: 'Python' }
+		{
+			key: 'github:1',
+			provider: 'github',
+			name: 'tidewater/sonar-sim',
+			private: false,
+			language: 'Rust'
+		},
+		{
+			key: 'gitlab:2',
+			provider: 'gitlab',
+			name: 'harbor-ops/ferry-schedules',
+			private: true,
+			language: 'TypeScript'
+		},
+		{
+			key: 'github:3',
+			provider: 'github',
+			name: 'okonkwo-a/dotfiles',
+			private: false,
+			language: 'Shell'
+		},
+		{
+			key: 'bitbucket:4',
+			provider: 'bitbucket',
+			name: 'lumen-labs/tilemap-editor',
+			private: false,
+			language: 'Go'
+		},
+		{
+			key: 'github:5',
+			provider: 'github',
+			name: 'tidewater/buoy-firmware',
+			private: false,
+			language: 'C'
+		},
+		{
+			key: 'gitlab:6',
+			provider: 'gitlab',
+			name: 'harbor-ops/manifest-api',
+			private: true,
+			language: 'Python'
+		}
 	];
 	let seed = 20_261_203;
 	const rand = () => {
@@ -27,7 +66,11 @@ export function demoData(year: number, todayIndex: number): { days: DayCount[]; 
 		}
 		const burst = i > 250 && i < 285 ? 3 : 1;
 		const repo = repos[Math.floor(Math.pow(rand(), 1.6) * repos.length)];
-		days.push({ date: dateFromDayOfYear(year, i), repo: repo.key, count: Math.ceil(rand() * 7 * burst) });
+		days.push({
+			date: dateFromDayOfYear(year, i),
+			repo: repo.key,
+			count: Math.ceil(rand() * 7 * burst)
+		});
 	}
 	return {
 		days,

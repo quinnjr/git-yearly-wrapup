@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { authorizeUrl, needsRefresh, pkceChallenge } from './oauth';
 
-const base = { state: 'st8', challenge: 'chal', redirectUri: 'https://x.dev/auth/github/callback', clientId: 'cid' };
+const base = {
+	state: 'st8',
+	challenge: 'chal',
+	redirectUri: 'https://x.dev/auth/github/callback',
+	clientId: 'cid'
+};
 
 describe('authorizeUrl', () => {
 	it('builds the GitHub URL with read:user scope, state and PKCE', () => {

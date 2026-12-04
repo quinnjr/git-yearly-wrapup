@@ -37,14 +37,23 @@ const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
  * Drives each provider's collect cursor to completion. Providers run in parallel;
  * requests within one provider are strictly sequential (GitLab refresh tokens rotate).
  */
-export async function collectAll(providers: Provider[], opts: CollectOptions): Promise<CollectState> {
+export async function collectAll(
+	providers: Provider[],
+	opts: CollectOptions
+): Promise<CollectState> {
 	const f = opts.fetch ?? fetch;
 	const sleep = opts.sleep ?? defaultSleep;
 	const state: CollectState = { ...structuredClone(opts.initial ?? {}) };
 	const emit = () => opts.onUpdate(structuredClone(state));
 
 	for (const p of providers) {
-		state[p] = { status: 'loading', progress: { done: 0, total: null, label: 'Starting…' }, days: [], repos: [], privateContributions: 0 };
+		state[p] = {
+			status: 'loading',
+			progress: { done: 0, total: null, label: 'Starting…' },
+			days: [],
+			repos: [],
+			privateContributions: 0
+		};
 	}
 	emit();
 

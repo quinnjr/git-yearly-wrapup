@@ -2,11 +2,7 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		"types": [
-			"$app/types",
-			"./worker-configuration.d.ts",
-			"node"
-		]
+		"types": ["$app/types", "./worker-configuration.d.ts", "node"]
 	},
 	"include": [
 		"src",

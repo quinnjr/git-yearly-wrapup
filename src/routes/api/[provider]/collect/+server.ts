@@ -34,7 +34,16 @@ export const POST: RequestHandler = async ({ params, request, cookies, fetch }) 
 		if (!set) {
 			return json({ error: 'reconnect' }, { status: 401 });
 		}
-		const res = await COLLECTORS[p]({ token: set.access, user: set.user, tz, year, now, cursor, fetch: budget.fetch, remaining: budget.remaining });
+		const res = await COLLECTORS[p]({
+			token: set.access,
+			user: set.user,
+			tz,
+			year,
+			now,
+			cursor,
+			fetch: budget.fetch,
+			remaining: budget.remaining
+		});
 		return json(res, { headers: { 'Cache-Control': 'no-store' } });
 	} catch (e) {
 		if (e instanceof ProviderError && e.status === 401) {

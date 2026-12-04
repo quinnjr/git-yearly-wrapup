@@ -15,7 +15,12 @@ export function cookieName(p: Provider): string {
 	return COOKIE[p];
 }
 
-export async function setTokens(cookies: Cookies, env: SessionEnv, p: Provider, set: TokenSet): Promise<void> {
+export async function setTokens(
+	cookies: Cookies,
+	env: SessionEnv,
+	p: Provider,
+	set: TokenSet
+): Promise<void> {
 	cookies.set(COOKIE[p], await seal(set, env.SESSION_SECRET), { ...COOKIE_OPTS, maxAge: 86_400 });
 }
 
@@ -64,7 +69,11 @@ export async function getTokens(
  * Reads the token set without refreshing it (refreshing rotates GitLab's refresh token, so only
  * the serialized collect requests may do it). Null when signed out or unrecoverably expired.
  */
-export async function peekTokens(cookies: Cookies, env: SessionEnv, p: Provider): Promise<TokenSet | null> {
+export async function peekTokens(
+	cookies: Cookies,
+	env: SessionEnv,
+	p: Provider
+): Promise<TokenSet | null> {
 	const raw = cookies.get(COOKIE[p]);
 	if (!raw) {
 		return null;
