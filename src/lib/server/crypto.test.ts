@@ -11,8 +11,9 @@ describe('seal/unseal', () => {
 	});
 	it('returns null for tampered ciphertext', async () => {
 		const token = await seal({ a: 1 }, SECRET);
-		const last = token.at(-1) === 'A' ? 'B' : 'A';
-		expect(await unseal(token.slice(0, -1) + last, SECRET)).toBeNull();
+		const i = token.indexOf('.') + 5;
+		const swapped = token[i] === 'A' ? 'B' : 'A';
+		expect(await unseal(token.slice(0, i) + swapped + token.slice(i + 1), SECRET)).toBeNull();
 	});
 	it('returns null for the wrong secret', async () => {
 		const token = await seal({ a: 1 }, SECRET);
