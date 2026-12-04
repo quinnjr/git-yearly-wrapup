@@ -20,10 +20,11 @@ free plan.
 ## Non-goals
 
 - Self-hosted GitLab, GitHub Enterprise and Bitbucket Data Center.
-- **GitHub private repositories** (user decision). GitHub counts public repos only, so the
-  app never asks for GitHub's `repo` scope (which would grant write access). GitLab and
-  Bitbucket still include private repos the user can read, because their scopes are
-  read-only.
+- **Detailed GitHub private-repo data** (user decision: profile-only OAuth access). The app
+  never asks for GitHub's `repo` scope, which would grant write access. Public GitHub repos
+  are counted in full detail. Private GitHub work appears only as GitHub's anonymous
+  "private contributions" count (see Data collection). GitLab and Bitbucket still include
+  private repos the user can read, because their scopes are read-only.
 - Any year other than the current one, and custom date ranges.
 - Deduplicating the same commit pushed to more than one provider (GitHub's API gives
   counts, not SHAs, so it can't be done reliably). Mirrored repos count twice; a small
@@ -84,8 +85,8 @@ The user picked **1**.
 - Refresh: GitLab and Bitbucket access tokens expire after about 2 hours. When a token is
   expired or close to it, the Worker refreshes it with the refresh token and re-sets the
   cookie. GitHub OAuth App tokens don't expire.
-- Scopes (read-only, minimal): GitHub `read:user` (public repos only, per the user's
-  decision); GitLab `read_api read_user`; Bitbucket `account email repository`.
+- Scopes (read-only, minimal): GitHub `read:user` (profile-only OAuth App, per the
+  user's decision; no `repo` scope); GitLab `read_api read_user`; Bitbucket `account email repository`.
 - Per-provider requests are serialized by the client (one in flight per provider at a time),
   so GitLab's rotating refresh tokens can't race and invalidate the session.
 - `GET /api/me` returns which providers are connected and their login and avatar, never tokens.
@@ -115,8 +116,14 @@ that timezone.
   per repo when there are more than 100, using a cursor. Also reads
   `totalCommitContributions` as a sanity check. These are GitHub's own "commit
   contributions" (default branch / gh-pages, authored by the user's linked emails), which
-  is what GitHub users expect. With only `read:user`, the response covers public repos only;
-  `restrictedContributionsCount` is ignored. **Timezone:** GitHub returns pre-bucketed days
+  is what GitHub users expect. With only `read:user`, `commitContributionsByRepository`
+  covers public repos only. The query also reads `restrictedContributionsCount`. That is
+  GitHub's anonymous count of private contributions, and it is non-zero only if the user has
+  turned on "Include private contributions on my profile". It covers all contribution types
+  (commits, PRs, issues, reviews) and has no dates or repos, so it is **not** merged into
+  commit totals, the heatmap, streaks or personas. The card shows it as a separate line
+  ("+N private GitHub contributions", lock icon) when it is greater than zero. The UI hints
+  at the profile setting when it is zero. **Timezone:** GitHub returns pre-bucketed days
   with no timestamps, so GitHub days are taken as GitHub reports them and are not
   re-bucketed. This is a known, accepted small misalignment with the other providers.
 - **GitLab:** `POST /api/gitlab/collect?cursor=`. "Commits" means commits *authored* by the
