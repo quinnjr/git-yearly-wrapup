@@ -185,7 +185,12 @@ Computed in the browser from the merged `DayCount[]`:
 - Share: a "Download .jpg" button always. A "Share…" button using `navigator.share({files})`
   appears when `navigator.canShare` supports files (mostly mobile).
 - Visual direction: dark, high-contrast, a neon gradient accent, chunky display type for the
-  big numbers. The exact palette and type are the builder's call within that direction.
+  big numbers.
+- Typography (user decision: a techy grotesque): **Space Grotesk** (`@fontsource-variable/space-grotesk`)
+  for all UI and card text, with tight tracking and weight 700 for the big numbers.
+  **Space Mono** (`@fontsource/space-mono`) for small labels, dates and counts in the
+  heatmap legend and tiles. Both are self-hosted (see Export). The exact palette is the
+  builder's call within the direction above.
 
 ### Pages
 
@@ -195,7 +200,7 @@ Computed in the browser from the merged `DayCount[]`:
 
 ## Left to the builder
 
-- Exact palette, typography, layout of the card, and the persona rule list.
+- Exact palette, layout of the card, and the persona rule list.
 - Batch sizes per endpoint (keeping each request ≤ 40 subrequests).
 - Component breakdown and file layout beyond what's named above.
 - Test coverage beyond the required unit tests for: stats functions, each provider's
