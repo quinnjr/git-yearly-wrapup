@@ -87,8 +87,12 @@ git push origin v0.1.0
 | `pnpm test`       | Unit tests (Vitest)                                                             |
 | `pnpm test:e2e`   | Playwright: renders the card from mocked APIs and checks the exported JPEG size |
 | `pnpm check`      | Type-check (svelte-check + wrangler types)                                      |
+| `pnpm lint`       | Prettier check and ESLint                                                       |
+| `pnpm format`     | Format everything with Prettier                                                 |
 | `pnpm preview`    | Production build served locally                                                 |
 | `pnpm run deploy` | Build and `wrangler deploy`                                                     |
+
+CI (`.github/workflows/ci.yml`) runs lint, the type check, unit tests, a production build and the Playwright tests on every pull request and push to `develop` and `main`.
 
 ## Known limits
 
