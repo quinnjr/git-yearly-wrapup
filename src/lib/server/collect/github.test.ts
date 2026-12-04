@@ -45,7 +45,7 @@ describe('collectGithub', () => {
 			expect(JSON.parse(String(init.body)).query).toContain('q0: contributionsCollection');
 			return new Response(JSON.stringify(fixture));
 		}) as unknown as typeof fetch;
-		const res = await collectGithub({ token: 't', user: { id: '1', login: 'o', name: 'O', avatarUrl: '' }, tz: 'UTC', year: 2026, now: new Date('2026-08-15T12:00:00Z'), cursor: null, fetch: f });
+		const res = await collectGithub({ token: 't', user: { id: '1', login: 'o', name: 'O', avatarUrl: '' }, tz: 'UTC', year: 2026, now: new Date('2026-08-15T12:00:00Z'), cursor: null, fetch: f, remaining: () => 40 });
 		expect(calls).toEqual(['https://api.github.com/graphql']);
 		expect(res.next).toBeNull();
 		expect(res.privateContributions).toBe(4);

@@ -7,15 +7,18 @@ import { budgetFetch, ProviderError } from '#lib/server/budget.ts';
 import { isValidTimeZone, localDate } from '#lib/time.ts';
 import type { CollectCtx } from '#lib/server/collect/ctx.ts';
 import { collectGithub } from '#lib/server/collect/github.ts';
+import { collectGitlab } from '#lib/server/collect/gitlab.ts';
+import { collectBitbucket } from '#lib/server/collect/bitbucket.ts';
 
-const COLLECTORS: Partial<Record<Provider, (ctx: CollectCtx) => Promise<CollectResponse>>> = {
-	github: collectGithub
+const COLLECTORS: Record<Provider, (ctx: CollectCtx) => Promise<CollectResponse>> = {
+	github: collectGithub,
+	gitlab: collectGitlab,
+	bitbucket: collectBitbucket
 };
 
 export const POST: RequestHandler = async ({ params, request, cookies, fetch }) => {
 	const p = params.provider;
-	const collector = isProvider(p) ? COLLECTORS[p] : undefined;
-	if (!isProvider(p) || !collector) {
+	if (!isProvider(p)) {
 		error(404, 'Unknown provider');
 	}
 	const body = (await request.json().catch(() => ({}))) as { cursor?: unknown; tz?: unknown };
@@ -30,7 +33,7 @@ export const POST: RequestHandler = async ({ params, request, cookies, fetch }) 
 	const year = Number(localDate(now.toISOString(), tz).slice(0, 4));
 	const budget = budgetFetch(fetch, 40);
 	try {
-		const res = await collector({ token: set.access, user: set.user, tz, year, now, cursor, fetch: budget.fetch });
+		const res = await COLLECTORS[p]({ token: set.access, user: set.user, tz, year, now, cursor, fetch: budget.fetch, remaining: budget.remaining });
 		return json(res, { headers: { 'Cache-Control': 'no-store' } });
 	} catch (e) {
 		if (e instanceof ProviderError && e.status === 401) {

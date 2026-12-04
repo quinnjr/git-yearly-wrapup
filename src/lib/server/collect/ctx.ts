@@ -8,6 +8,8 @@ export interface CollectCtx {
 	now: Date;
 	cursor: string | null;
 	fetch: typeof fetch;
+	/** Subrequests still allowed in this Worker request. */
+	remaining: () => number;
 }
 
 export function encodeCursor(value: unknown): string {
