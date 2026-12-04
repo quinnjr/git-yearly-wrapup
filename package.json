@@ -22,7 +22,8 @@
 		"test:unit": "vitest",
 		"test": "vitest --run",
 		"gen": "wrangler types",
-		"deploy": "pnpm build && wrangler deploy"
+		"deploy": "pnpm build && wrangler deploy",
+		"test:e2e": "playwright test"
 	},
 	"devEngines": {
 		"packageManager": {
@@ -38,6 +39,7 @@
 		"@fortawesome/fontawesome-svg-core": "^7.3.1",
 		"@fortawesome/free-brands-svg-icons": "^7.3.1",
 		"@fortawesome/free-solid-svg-icons": "^7.3.1",
+		"@playwright/test": "^1.65.2",
 		"@sveltejs/adapter-cloudflare": "^9.0.1",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.2",

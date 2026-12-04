@@ -34,3 +34,5 @@ vite.config.ts.timestamp-*
 .superpowers/
 .dev.vars
 worker-configuration.d.ts
+/test-results
+/playwright-report
