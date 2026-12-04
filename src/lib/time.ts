@@ -54,12 +54,17 @@ export function localDate(iso: string, tz: string): string {
 	return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 
-/** UTC ISO instant of Jan 1 00:00 of `year` in timezone `tz`. */
-export function yearStartIso(year: number, tz: string): string {
-	const guess = Date.UTC(year, 0, 1);
+/** UTC ISO instant of local midnight starting `year-month-day` in timezone `tz` (month is 1-based). */
+export function localMidnightIso(year: number, month: number, day: number, tz: string): string {
+	const guess = Date.UTC(year, month - 1, day);
 	let result = guess - tzOffset(guess, tz);
 	result = guess - tzOffset(result, tz);
 	return new Date(result).toISOString();
+}
+
+/** UTC ISO instant of Jan 1 00:00 of `year` in timezone `tz`. */
+export function yearStartIso(year: number, tz: string): string {
+	return localMidnightIso(year, 1, 1, tz);
 }
 
 export function isInYear(date: string, year: number): boolean {
